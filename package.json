@@ -16,7 +16,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "chart.js": "^4.5.1",
     "jspdf": "^4.2.1",
