@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// NORMA
+// Representa um framework ou regulatório (ex: ISO 27001, LGPD)
+// ============================================================
+model Norma {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  descricao String?
+
+  // Uma Norma possui múltiplos Requisitos
+  requisitos Requisito[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+// ============================================================
+// REQUISITO
+// Cláusula ou artigo específico de uma Norma
+// (ex: Anexo A.8.1 da ISO 27001)
+// ============================================================
+model Requisito {
+  id        String   @id @default(cuid())
+  codigo    String   // ex: "A.8.1", "Art. 46"
+  descricao String
+
+  // Relação com a Norma pai
+  normaId String
+  norma   Norma  @relation(fields: [normaId], references: [id], onDelete: Cascade)
+
+  // Relação N:N com Controles (via tabela pivô)
+  controles ControleRequisito[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([normaId, codigo]) // Um código é único dentro de uma Norma
+}
+
+// ============================================================
+// CONTROLE
+// Ação ou processo interno que atende a um ou mais Requisitos
+// É a entidade central do sistema GRC
+// ============================================================
+model Controle {
+  id                String   @id @default(cuid())
+  nome              String
+  descricao         String?
+  periodicidadeDias Int      // Frequência de revisão em dias (ex: 90, 180, 365)
+  proximaRevisao    DateTime // Data calculada da próxima revisão obrigatória
+  responsavelEmail  String   // E-mail do responsável pelo controle
+
+  // Relações
+  evidencias          Evidencia[]         // 1:N com Evidências
+  controlesRequisitos ControleRequisito[] // Mapeamento em minúsculo sincronizado com as APIs
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+// ============================================================
+// CONTROLE_REQUISITO
+// Tabela pivô para o Cross-walking (relação N:N)
+// Um Controle pode atender a múltiplos Requisitos de múltiplas Normas
+// ============================================================
+model ControleRequisito {
+  controleId  String
+  requisitoId String
+
+  controle  Controle  @relation(fields: [controleId], references: [id], onDelete: Cascade)
+  requisito Requisito @relation(fields: [requisitoId], references: [id], onDelete: Cascade)
+
+  vinculadoEm DateTime @default(now())
+
+  @@id([controleId, requisitoId]) // Chave primária composta — evita duplicatas
+}
+
+// ============================================================
+// EVIDENCIA
+// Arquivo de prova de que um Controle foi executado
+// ============================================================
+model Evidencia {
+  id           String          @id @default(cuid())
+  urlArquivo   String          // Identificador interno no storage ("armazenamento:<uuid><ext>")
+  nomeArquivo  String          // Nome original do arquivo
+  dataUpload   DateTime        @default(now())
+  status       StatusEvidencia @default(ATIVA)
+
+  descricao         String? // O que o arquivo comprova (obrigatório em novos envios)
+  periodoReferencia String? // Período coberto pela evidência, ex.: "3º trimestre de 2026"
+
+  // Fluxo de aprovação com segregação de funções: quem envia não aprova
+  enviadoPorId  String?
+  enviadoPor    Usuario?  @relation("EvidenciasEnviadas", fields: [enviadoPorId], references: [id], onDelete: SetNull)
+  revisadoPorId String?
+  revisadoPor   Usuario?  @relation("EvidenciasRevisadas", fields: [revisadoPorId], references: [id], onDelete: SetNull)
+  revisadoEm    DateTime?
+  parecer       String?   // Justificativa da aprovação ou da rejeição
+
+  controleId String
+  controle   Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  comentarios ComentarioEvidencia[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([controleId, status])
+}
+
+model ComentarioEvidencia {
+  id          String   @id @default(cuid())
+  evidenciaId String
+  evidencia   Evidencia @relation(fields: [evidenciaId], references: [id], onDelete: Cascade)
+  autorId     String?
+  autor       Usuario?  @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  tipo        String   @default("COMENTARIO") // COMENTARIO, APROVACAO ou REJEICAO
+  texto       String
+  criadoEm    DateTime @default(now())
+
+  @@index([evidenciaId])
+}
+
+enum StatusEvidencia {
+  ATIVA        // aprovada e vigente
+  SUBSTITUIDA  // aprovada, mas trocada por uma mais nova
+  EXPIRADA     // o controle venceu sem nova evidência aprovada
+  EM_ANALISE   // enviada, aguardando revisão de um AUDITOR ou ADMIN
+  REJEITADA    // reprovada na revisão, com parecer
+}
+
+// ============================================================
+// USUARIO E NIVEIS DE ACESSO (RBAC + CONFIGURAÇÕES DE MFA)
+// ============================================================
+enum Role {
+  USER
+  AUDITOR
+  ADMIN
+}
+
+model Usuario {
+  id           String   @id @default(cuid())
+  nome         String
+  email        String   @unique
+  senha        String   // Hash criptografado com bcrypt
+  role         String   @default("USER") // Mantido como String para match perfeito com NextAuth callbacks
+  
+  // 🚀 CAMADA DE INFRAESTRUTURA PARA MFA (TOTP)
+  mfaAtivo     Boolean  @default(false)
+  mfaSecret    String?  // Semente Base32 do TOTP, cifrada com AES-256-GCM (src/lib/cripto.ts)
+  mfaUltimoPasso Int?   // Último passo de tempo TOTP aceito: impede reutilizar o mesmo código
+
+  // Sessões emitidas antes desta data são recusadas (troca de senha, reset de MFA, mudança de papel)
+  credenciaisAlteradasEm DateTime?
+
+  // Relações inversas
+  logs               LogAtividade[]
+  evidenciasEnviadas  Evidencia[]           @relation("EvidenciasEnviadas")
+  evidenciasRevisadas Evidencia[]           @relation("EvidenciasRevisadas")
+  comentariosEvidencia ComentarioEvidencia[]
+  codigosRecuperacao CodigoRecuperacao[] // 🚀 Vincula os códigos do kit de emergência ao usuário
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+// ============================================================
+// CÓDIGOS DE RECUPERAÇÃO / KIT DE EMERGÊNCIA (MFA BACKUP CODES)
+// Permite o bypass do segundo fator caso o dispositivo seja perdido
+// ============================================================
+model CodigoRecuperacao {
+  id        String    @id @default(cuid())
+  codigo    String    // Hash SHA-256 do código (32 bits aleatórios, uso único, tentativas limitadas)
+  usado     Boolean   @default(false)
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+
+  // Relação com o Usuário (1:N)
+  usuarioId String
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+}
+
+// ============================================================
+// LOG_ATIVIDADE
+// Armazena as trilhas de auditoria das ações dos usuários
+// ============================================================
+model LogAtividade {
+  id        String   @id @default(cuid())
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  acao      String   // ex: "LOGIN", "MFA_ENABLED", "DELETE_CONTROL"
+  detalhes  String   // Detalhamento textual da operação realizada
+  ip        String?
+  criadoEm  DateTime @default(now())
+}
+
+// ============================================================
+// CONFIGURACAO_SISTEMA
+// Centraliza as variáveis de Branding da Empresa (White-label)
+// ============================================================
+model ConfiguracaoSistema {
+  id           String   @id @default("global_config")
+  nomeEmpresa  String   @default("Governança · Risco · Compliance")
+  logoUrl      String?  
+  faviconUrl   String?  
+  atualizadoEm DateTime @updatedAt
+}
+
+// ============================================================
+// CONFIGURACAO_NOTIFICACAO
+// Parâmetros globais para o motor de disparo de e-mails
+// ============================================================
+model ConfigNotificacao {
+  id                String   @id @default("global_notification")
+  smtpServidor      String
+  smtpPorta         Int      @default(587)
+  smtpUsuario       String
+  smtpSenha         String   // Cifrada com AES-256-GCM (src/lib/cripto.ts)
+  frequencia        String   @default("DIARIO") 
+  horarioEnquadrado String   @default("08:00")  
+  notificacaoAtiva  Boolean  @default(true)
+  atualizadoEm      DateTime @updatedAt
+}
+
+// ============================================================
+// DESTINATARIO_ADICIONAL
+// E-mails extras que receberão cópias dos relatórios de GRC
+// ============================================================
+model DestinatarioAdicional {
+  id       String   @id @default(cuid())
+  email    String   @unique
+  criadoEm DateTime @default(now())
+}

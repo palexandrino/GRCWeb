@@ -1,0 +1,407 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="GRCWeb — Governança, Risco e Compliance com segurança desde o desenho" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/palexandrino/GRCWeb/actions/workflows/ci.yml"><img src="https://github.com/palexandrino/GRCWeb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL com Prisma">
+  <img src="https://img.shields.io/badge/MFA-TOTP-16a34a" alt="MFA TOTP">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-yellow" alt="Licença MIT">
+</p>
+
+<p align="center">
+  <a href="#-telas">Telas</a> ·
+  <a href="#-casos-de-uso">Casos de uso</a> ·
+  <a href="#-como-funciona">Como funciona</a> ·
+  <a href="#-segurança">Segurança</a> ·
+  <a href="#-como-rodar-localmente">Como rodar</a> ·
+  <a href="#-roadmap">Roadmap</a>
+</p>
+
+---
+
+O **GRCWeb** é uma plataforma web para quem precisa provar, com evidência, que os controles de segurança da empresa funcionam. Ele liga cada **controle interno** aos **requisitos das normas** que esse controle atende, guarda as **evidências** de execução com ciclo de vida e avisa os responsáveis **antes** de uma revisão vencer.
+
+O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revisão de acessos atende à ISO 27001, ao CIS Controls, ao NIST CSF e ao PCI DSS, mas cada auditoria pede a evidência num formato e numa planilha diferente. No GRCWeb, o controle é cadastrado uma vez, mapeado para todas as normas e comprovado num único lugar.
+
+> [!NOTE]
+> Projeto pessoal e de portfólio, em evolução. As telas abaixo usam dados fictícios de demonstração (empresa, pessoas e arquivos inventados).
+
+## ✨ Destaques
+
+| Recurso | O que entrega |
+| --- | --- |
+| 🔗 **Cross-walking de normas** | Um controle atende a vários requisitos de normas diferentes (relação N:N). Uma evidência comprova todos de uma vez. |
+| ✅ **Aprovação com segregação de funções** | Toda evidência entra *Em análise* e só passa a valer depois que um auditor aprova. Quem envia não aprova o próprio envio, e a rejeição exige parecer. |
+| 💬 **Contexto e conversa por evidência** | Quem envia explica o que o arquivo comprova e o período coberto. Remetente e revisor conversam num histórico que guarda também as decisões. |
+| 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
+| ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
+| 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. |
+| 🔐 **MFA nativo** | TOTP compatível com Google Authenticator e Microsoft Authenticator, com 8 códigos de recuperação de uso único. |
+| 🧾 **Trilha de auditoria** | Logins, falhas de autenticação, alterações de cadastro, acessos a evidências e operações administrativas, com usuário, IP e data. |
+| 📥 **Carga em massa** | Importação de normas e requisitos por CSV, com pré-visualização e validação linha a linha. |
+| 📄 **Relatório executivo em PDF** | Indicadores de conformidade, gráfico e tabela de controles com requisitos, próxima revisão e evidências recentes, pronto para enviar ao auditor ou à diretoria. |
+| 🏷️ **White-label** | Nome da empresa, logo e favicon configuráveis pelo administrador. |
+
+## 🖥 Telas
+
+### Painel de conformidade
+Visão geral do programa: quantidade de normas, requisitos, controles e evidências, a fila de evidências aguardando revisão e o cronograma de ação ordenado por urgência.
+
+<img src="docs/screenshots/dashboard.png" alt="Painel com indicadores de controles conformes, a vencer e vencidos" width="100%">
+
+### Controles e mapeamento normativo
+Cada controle mostra o responsável, a próxima revisão, o status e os requisitos que atende em cada norma. Dá para filtrar por framework e exportar em PDF.
+
+<img src="docs/screenshots/controles.png" alt="Lista de controles com status e requisitos de várias normas" width="100%">
+
+### Evidências
+O envio pede o controle, o arquivo, **o que ele comprova** e o período de referência. A lista separa as evidências por status (**Em análise**, **Aprovada**, **Rejeitada**, **Substituída** e **Expirada**), com contagem em cada filtro. Os arquivos ficam fora da pasta pública e só abrem para usuários autenticados.
+
+<img src="docs/screenshots/evidencias.png" alt="Envio de evidência com descrição e lista filtrada por status" width="100%">
+
+### Revisão com segregação de funções
+O auditor abre a evidência num painel lateral, confere a descrição, o período e os comentários do remetente e aprova ou rejeita com parecer. Quem enviou a evidência não vê os botões de revisão.
+
+<img src="docs/screenshots/evidencia-revisao.png" alt="Painel lateral de revisão com parecer, botões de aprovar e rejeitar e comentários" width="100%">
+
+<details>
+<summary><b>Histórico de uma evidência rejeitada</b></summary>
+<br>
+
+A rejeição e o parecer ficam no histórico, junto com a resposta de quem enviou:
+
+<img src="docs/screenshots/evidencia-historico.png" alt="Histórico com rejeição do auditor e resposta do remetente" width="100%">
+
+</details>
+
+<details>
+<summary><b>Normas e requisitos</b></summary>
+<br>
+
+<img src="docs/screenshots/normas.png" alt="Cadastro e lista de normas" width="100%">
+
+<img src="docs/screenshots/requisitos.png" alt="Cadastro e lista de requisitos por norma" width="100%">
+
+</details>
+
+<details>
+<summary><b>Painel administrativo: usuários, logs, importação e notificações</b></summary>
+<br>
+
+**Usuários e perfis**, com indicação de quem já ativou o MFA:
+
+<img src="docs/screenshots/admin-usuarios.png" alt="Gestão de usuários com perfis e status de MFA" width="100%">
+
+**Trilha de auditoria:**
+
+<img src="docs/screenshots/admin-logs.png" alt="Logs de auditoria com ação, usuário e detalhes" width="100%">
+
+**Importação de normas e requisitos por CSV:**
+
+<img src="docs/screenshots/admin-importar.png" alt="Importação de planilha CSV com pré-visualização" width="100%">
+
+**Motor de notificações** (SMTP, frequência e destinatários):
+
+<img src="docs/screenshots/admin-notificacoes.png" alt="Configuração de SMTP e lista de destinatários dos alertas" width="100%">
+
+</details>
+
+<details>
+<summary><b>Login e ativação do MFA</b></summary>
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="Tela de login" width="48%">
+  &nbsp;
+  <img src="docs/screenshots/mfa.png" alt="Ativação do MFA com QR Code" width="40%">
+</p>
+
+</details>
+
+## 🎯 Casos de uso
+
+#### Preparação para auditoria (ISO 27001, PCI DSS, SOC 2)
+Cadastre os controles, mapeie para os requisitos da norma auditada e acompanhe quais ainda não têm evidência válida. No dia da auditoria, filtre pelo framework e exporte o relatório em PDF.
+
+#### Programa de adequação à LGPD
+Registre controles como ROPA, nomeação do encarregado, medidas de segurança (Art. 46) e plano de comunicação de incidentes (Art. 48), com evidência e prazo de revisão para cada um.
+
+#### Várias normas, um único esforço
+A empresa precisa atender ISO 27001, CIS Controls e NIST CSF ao mesmo tempo. O cross-walking mostra que uma revisão trimestral de acessos já cobre requisitos das três, evitando trabalho e evidência duplicados.
+
+#### Auditoria interna com controle de quatro olhos
+Os donos dos controles enviam as evidências e a auditoria interna aprova ou devolve com parecer. Cada decisão fica com autor, data e justificativa, que é exatamente o que um auditor externo pede para confiar no processo.
+
+#### Gestão contínua de controles
+Controles com periodicidade (mensal, trimestral, anual) entram no painel quando faltam 7 dias para vencer, e o responsável recebe o aviso por e-mail. Nada depende de alguém lembrar de olhar a planilha.
+
+#### Consultorias e áreas de GRC compartilhadas
+Com o white-label, cada instância leva o nome e a logo do cliente, e os perfis separam quem administra, quem audita e quem só envia evidência.
+
+### Quem faz o quê
+
+| Perfil | Uso típico |
+| --- | --- |
+| **ADMIN** | Área de GRC ou de SI: cadastra normas, requisitos e controles, gerencia usuários, importa planilhas, configura alertas e consulta os logs. |
+| **AUDITOR** | Auditoria interna ou externa: consulta tudo, baixa evidências e aprova ou rejeita as que outras pessoas enviaram. |
+| **USER** | Donos de controle (Infra, Dev, RH, Jurídico): enviam as evidências dos controles sob sua responsabilidade e respondem aos comentários do auditor. |
+
+## ⚙ Como funciona
+
+```mermaid
+flowchart LR
+    N["📚 Norma<br/>ISO 27001, LGPD, CIS..."] --> R["📋 Requisito<br/>A.8.8, Art. 46, 7.1..."]
+    R <-->|"N:N (cross-walking)"| C["🛡️ Controle<br/>responsável + periodicidade"]
+    U["👤 Dono do controle"] -->|"envia arquivo + o que comprova"| E["📎 Evidência<br/>Em análise"]
+    E --> V{"🔍 Auditor<br/>(não pode ser quem enviou)"}
+    V -->|"aprova"| A["✅ Aprovada<br/>substitui a vigente"]
+    V -->|"rejeita com parecer"| X["❌ Rejeitada"]
+    X -.->|"reenvio"| U
+    A -->|"renova o prazo"| C
+    C -->|"vence em 7 dias ou venceu"| L["✉️ Alerta por e-mail<br/>+ painel"]
+```
+
+1. **Norma e requisitos:** cadastro manual ou importação por CSV.
+2. **Controle:** descrição, responsável, periodicidade de revisão em dias e vínculo com um ou mais requisitos.
+3. **Envio:** o dono do controle envia o arquivo, explica o que ele comprova e informa o período. A evidência entra como **Em análise** e ainda não mexe no prazo do controle.
+4. **Revisão:** um AUDITOR ou ADMIN, que não seja quem enviou, aprova ou rejeita. A aprovação torna a evidência **Aprovada**, marca a anterior como **Substituída** e renova a próxima revisão do controle. A rejeição exige parecer e volta para o remetente pelo histórico.
+5. **Vencimento:** se o prazo passa sem nova evidência aprovada, o controle aparece como vencido no painel, a evidência vigente é marcada como **Expirada** e o alerta é disparado.
+
+> [!NOTE]
+> Equipes de uma pessoa só podem ligar `EVIDENCIA_AUTOAPROVACAO=true` para que um ADMIN aprove o próprio envio. A segregação de funções fica enfraquecida, e cada uso é registrado no log como autoaprovação.
+
+### Formato do CSV de importação
+
+Separador `;`, com cabeçalho. Um modelo pode ser baixado direto do painel administrativo.
+
+```csv
+norma;descricao_norma;codigo;descricao
+ISO 27001:2022;Sistema de Gestao da Seguranca da Informacao;A.5.1;Politicas de seguranca da informacao devem ser definidas e revisadas.
+LGPD;Lei Geral de Protecao de Dados Pessoais;Art. 46;Medidas de seguranca tecnicas e administrativas.
+```
+
+> [!TIP]
+> O texto integral da ISO/IEC 27001 e do PCI DSS é protegido por direitos autorais. Importe os requisitos a partir da sua cópia licenciada da norma.
+
+## 🔒 Segurança
+
+Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisado como alvo de ataque. O modelo de ameaças, os controles implementados e os riscos residuais estão em **[SECURITY.md](SECURITY.md)**. As correções da última revisão estão no **[CHANGELOG.md](CHANGELOG.md)**.
+
+| Camada | Controles |
+| --- | --- |
+| **Autenticação** | bcrypt, MFA TOTP com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP |
+| **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
+| **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão |
+| **Integridade** | Segregação de funções na aprovação de evidências, revisão condicional contra decisões simultâneas e histórico de comentários que a aplicação não edita nem apaga |
+| **Dados** | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; validação de entrada com Zod; Prisma sem SQL bruto |
+| **Arquivos** | Evidências fora de `public/`, download só autenticado e registrado em log, checagem de extensão e da assinatura do arquivo, limite de 20 MB |
+| **Navegador** | CSP com nonce por requisição, HSTS, `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` |
+| **Pipeline** | Lint, typecheck e build; `npm audit` (SCA); CodeQL (SAST); gitleaks (segredos); Dependabot semanal |
+
+<details>
+<summary><b>Matriz de permissões</b></summary>
+<br>
+
+| Ação | USER | AUDITOR | ADMIN |
+| --- | :---: | :---: | :---: |
+| Consultar normas, requisitos, controles e evidências | ✓ | ✓ | ✓ |
+| Baixar evidências | ✓ | ✓ | ✓ |
+| Enviar evidência | ✓ | ✓ | ✓ |
+| Comentar em evidências | ✓ | ✓ | ✓ |
+| Aprovar ou rejeitar evidência enviada por outra pessoa | | ✓ | ✓ |
+| Aprovar a própria evidência (só com `EVIDENCIA_AUTOAPROVACAO=true`) | | | ✓ |
+| Excluir evidência | | | ✓ |
+| Criar, editar e excluir normas, requisitos e controles | | | ✓ |
+| Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
+
+</details>
+
+Encontrou uma vulnerabilidade? Siga as orientações de reporte no [SECURITY.md](SECURITY.md) em vez de abrir uma issue pública.
+
+## 🧱 Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| Front-end e API | [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript |
+| Autenticação | [NextAuth.js 4](https://next-auth.js.org/) (credenciais + MFA), [otplib](https://github.com/yeojz/otplib) |
+| Banco de dados | [PostgreSQL](https://www.postgresql.org/) com [Prisma ORM](https://www.prisma.io/) |
+| Validação | [Zod](https://zod.dev/) |
+| Interface | Tailwind CSS, Chart.js |
+| Relatórios e e-mail | jsPDF, Nodemailer |
+
+<details>
+<summary><b>Estrutura do projeto</b></summary>
+
+```text
+GRCWeb/
+├── prisma/
+│   ├── schema.prisma          # modelo de dados
+│   ├── migrations/            # histórico do banco
+│   └── seed.ts                # cria o primeiro administrador
+├── src/
+│   ├── app/
+│   │   ├── (painel)/          # telas autenticadas: painel, controles, evidências, normas, requisitos, admin
+│   │   ├── login/
+│   │   └── api/               # rotas de API (auth, controles, evidências, normas, requisitos, admin, cron)
+│   ├── components/
+│   ├── lib/                   # auth, sessão, cripto, TOTP, rate limit, storage, alertas, relatório PDF
+│   └── proxy.ts               # CSP com nonce e proteção das rotas
+├── docs/                      # banner e capturas de tela
+├── .github/                   # CI, CodeQL e Dependabot
+├── SECURITY.md
+└── CHANGELOG.md
+```
+
+</details>
+
+## 🚀 Como rodar localmente
+
+**Pré-requisitos:** Node.js 20.9 ou superior e um PostgreSQL acessível.
+
+```bash
+git clone https://github.com/palexandrino/GRCWeb.git
+cd GRCWeb
+npm install
+
+cp .env.example .env
+# Preencha o .env. Para gerar cada segredo: openssl rand -base64 32
+
+npx prisma migrate deploy
+
+# Primeiro administrador (e-mail e senha vêm do .env ou da linha de comando)
+ADMIN_EMAIL="voce@empresa.com" ADMIN_NOME="Seu Nome" ADMIN_SENHA="uma-senha-com-12-ou-mais-caracteres" npm run db:seed
+
+npm run dev
+```
+
+Acesse http://localhost:3000 e ative o MFA no primeiro login, em **Configurações > Segurança**.
+
+<details>
+<summary><b>Variáveis de ambiente</b></summary>
+<br>
+
+| Variável | Obrigatória | Para que serve |
+| --- | :---: | --- |
+| `DATABASE_URL` | ✓ | Conexão com o PostgreSQL |
+| `NEXTAUTH_URL` | ✓ | URL pública da aplicação (`https://` em produção) |
+| `NEXTAUTH_SECRET` | ✓ | Assinatura das sessões. A aplicação não sobe sem ele |
+| `APP_ENCRYPTION_KEY` | ✓ | Chave AES-256 que cifra a semente do MFA e a senha do SMTP |
+| `CRON_SECRET` | ✓ | Segredo do agendador de alertas |
+| `EVIDENCIA_AUTOAPROVACAO` | | `true` permite que um ADMIN aprove o próprio envio (equipes de uma pessoa só). Padrão `false` |
+| `TRUST_PROXY` | | `true` só atrás de proxy reverso confiável |
+| `UPLOAD_DIR` | | Pasta das evidências (padrão `./storage/uploads`) |
+| `NEXT_PUBLIC_APP_NAME` | | Nome exibido no autenticador e nos e-mails |
+| `ADMIN_EMAIL`, `ADMIN_NOME`, `ADMIN_SENHA` | | Usadas só pelo seed do primeiro administrador |
+
+O modelo completo, com comentários, está em [`.env.example`](.env.example).
+
+</details>
+
+### Agendamento dos alertas
+
+O agendador (cron do servidor, Azure Functions, GitHub Actions ou similar) chama a rota com o segredo no cabeçalho:
+
+```bash
+curl -X POST https://seu-dominio/api/cron/disparar-alertas \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+O segredo não é aceito na URL. O administrador também pode disparar os alertas pelo painel, sem conhecer o segredo.
+
+### Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Gera o cliente Prisma e compila para produção |
+| `npm run start` | Sobe o build de produção |
+| `npm run lint` / `npm run typecheck` | ESLint e verificação de tipos |
+| `npm run audit:prod` | Procura dependências de produção com vulnerabilidade alta ou crítica |
+| `npm run prisma:deploy` | Aplica as migrations no banco |
+| `npm run db:seed` | Cria o primeiro administrador |
+
+### Implantação em produção
+
+- Sirva somente por HTTPS e defina `NEXTAUTH_URL` com `https://`.
+- Guarde `NEXTAUTH_SECRET`, `CRON_SECRET` e `APP_ENCRYPTION_KEY` em cofre (Azure Key Vault, GitHub Secrets), nunca no repositório.
+- Use `TRUST_PROXY=true` apenas atrás de um proxy reverso confiável.
+- Faça backup do diretório de evidências (`UPLOAD_DIR`) e mantenha-o fora de `public/`.
+- O limite de tentativas de login fica em memória: com mais de uma instância, troque por Redis (veja `src/lib/rate-limit.ts`).
+
+## 🗺 Roadmap
+
+Planejamento das próximas versões, organizado em fases. As ideias vêm da rotina de uma área de GRC e da comparação com plataformas consolidadas do mercado (Vanta, Drata, eramba e CISO Assistant). Sugestões e contribuições são bem-vindas pelas [issues](https://github.com/palexandrino/GRCWeb/issues).
+
+### ✅ Fase 1 — Evidências com contexto e aprovação (v0.3.0, entregue)
+- [x] Campo "O que este arquivo comprova?" e período de referência no envio.
+- [x] Histórico e comentários por evidência, entre quem envia e quem revisa.
+- [x] Aprovação ou rejeição com parecer, com segregação de funções (quem envia não aprova).
+- [x] Fila de revisão no painel e filtros por status com contagem.
+
+### 🔐 Fase 2 — Integração com provedores de identidade
+- [ ] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil definido pelo grupo do diretório.
+- [ ] **Conectores somente leitura** (Microsoft Graph e Google Admin SDK) para coletar contas inativas, usuários sem MFA, papéis privilegiados e contas de convidado.
+- [ ] **Campanhas de revisão de acesso:** cada gestor recebe a lista das suas contas e aprova ou revoga; o resultado vira evidência automática de controles como ISO A.5.15 e CIS 5.3.
+
+### 🧪 Fase 3 — Testes de controle e plano de ação
+- [ ] **Testes de controle** com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
+- [ ] **Monitoramento contínuo:** testes automáticos por conector (ex.: "100% dos administradores com MFA") que mudam o status do controle sozinhos.
+- [ ] **Achados e planos de ação (CAPA):** controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
+- [ ] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração.
+
+### 🤖 Fase 4 — Agente de IA para pré-avaliação
+- [ ] **Parecer preliminar da evidência:** confere se o arquivo combina com o controle (período, escopo, aprovação, completude), sugere requisitos atendidos e avisa sobre dado pessoal ou segredo exposto no arquivo.
+- [ ] **A IA só recomenda:** o parecer entra na fila de revisão e quem decide continua sendo o auditor. Cada parecer guarda o modelo usado.
+- [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
+
+### 🧭 Fase 5 — GRC completo
+- [ ] **Registro de riscos (o "R" do GRC):** ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
+- [ ] **Gestão de políticas:** versões, aprovação, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
+- [ ] **Declaração de Aplicabilidade (SoA) e análise de gap** por norma, com exportação em PDF e Excel.
+- [ ] **Área do auditor externo:** acesso temporário restrito a uma auditoria, com pedidos de evidência e amostragem.
+- [ ] **Riscos de fornecedores (TPRM):** portal com questionário para o fornecedor, evidências e reavaliação periódica.
+- [ ] **Inventário de ativos, BIA e registro de incidentes** ligados a riscos e controles.
+- [ ] **Trust Center:** página pública com certificações e controles, com documentos sensíveis liberados sob aceite de NDA.
+
+### 🇧🇷 Fase 6 — Regulação brasileira
+- [ ] **Frameworks prontos** para o setor financeiro e de pagamentos, como a Resolução CMN 4.893 e a Resolução BCB 85.
+- [ ] **Módulo LGPD:** registro das operações de tratamento (ROPA), relatório de impacto (RIPD), pedidos de titulares com prazo e registro de incidentes com o prazo de comunicação à ANPD.
+- [ ] **Biblioteca de frameworks públicos** pré-carregada (NIST CSF 2.0, CIS Controls) com os mapeamentos oficiais entre eles.
+
+### 🔌 Integrações
+- [ ] **API com token e webhooks** para que scripts de CSPM, scanners e pipelines enviem evidências direto para o controle.
+- [ ] **Servidor MCP** para que agentes de IA consultem o GRCWeb com as permissões do usuário.
+- [ ] **Alertas no Microsoft Teams, Google Chat e Slack**, além do e-mail.
+- [ ] **Armazenamento no Azure Blob ou S3** com varredura antivírus no upload (a interface já existe em `src/lib/storage.ts`).
+
+### 🧱 Arquitetura e qualidade
+- [ ] **Docker Compose** com aplicação e PostgreSQL para subir tudo com um comando.
+- [ ] **Testes automatizados:** Vitest para `src/lib` e testes de integração que comprovem o 401 e o 403 de cada perfil em cada rota.
+- [ ] **Trilha de auditoria encadeada por hash**, com verificação de integridade, para que os logs sejam à prova de adulteração.
+- [ ] **Camada de serviços** (`src/server/services`) separando as regras de negócio das rotas.
+- [ ] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura.
+- [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.
+
+### 🎨 Experiência de uso
+- [ ] Telas que escondem o que o perfil não pode fazer.
+- [ ] Modais e notificações no lugar de `confirm()`, `prompt()` e `alert()`.
+- [ ] Paginação e busca nas listas.
+- [ ] Linha do tempo de cada controle, com todas as evidências e decisões.
+- [ ] Pré-visualização do arquivo dentro do painel da evidência.
+- [ ] Notificação por e-mail ao remetente quando a evidência for aprovada ou rejeitada.
+- [ ] Relatório de erros da importação linha a linha, com planilha para download.
+- [ ] Tema claro e escuro, e versão responsiva para celular.
+
+## 📄 Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
+
+## 👤 Autor
+
+**Patrick Figueiredo Alexandrino** · Analista de Segurança da Informação (SecOps, Cloud Security e GRC)
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-pfalexandrino-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/pfalexandrino)
+[![GitHub](https://img.shields.io/badge/GitHub-palexandrino-181717?logo=github&logoColor=white)](https://github.com/palexandrino)

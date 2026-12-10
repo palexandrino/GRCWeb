@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.3.0 — Aprovação e comentários em evidências (dezembro de 2026)
+
+- **Aprovação com segregação de funções:** a evidência enviada entra como *Em análise*. Um AUDITOR ou ADMIN aprova ou rejeita, e quem enviou não pode revisar o próprio envio. Só a aprovação substitui a evidência vigente e renova o prazo do controle.
+- **Contexto no envio:** campo obrigatório "O que este arquivo comprova?" e período de referência opcional.
+- **Histórico e comentários por evidência:** conversa entre quem envia e quem revisa, com a aprovação ou a rejeição (e o parecer) registradas no mesmo histórico.
+- **Painel lateral de detalhes** na tela de evidências, filtros por status com contagem e aviso de fila de revisão no painel principal.
+- **Relatórios em PDF** passam a listar só as evidências aprovadas e vigentes.
+- **Removido:** a alteração livre de status (`PATCH /api/evidencias`), que permitia contornar o fluxo de aprovação.
+- **Novo:** variável `EVIDENCIA_AUTOAPROVACAO` para equipes de uma pessoa só (desligada por padrão).
+
+Ao atualizar uma instalação existente, rode `npx prisma migrate deploy`. As evidências antigas continuam com o status atual e aparecem sem descrição.
+
+## 0.2.0 — Revisão de segurança (dezembro de 2026)
+
+Revisão completa do código com correção de 15 problemas:
+
+- **Críticos:** `.env` versionado; rotas de normas, requisitos e evidências sem autenticação; segredo do cron escrito no front-end; seed com e-mail e senha fixos do administrador.
+- **Altos:** evidências públicas em `public/uploads`; sem limite de tentativas no login e no MFA; qualquer usuário alterava controles; dependências não declaradas e vulneráveis (12 avisos do `npm audit`, 2 críticos); senha do SMTP devolvida ao navegador e guardada em texto puro.
+- **Médios:** segredo do cron aceito na URL e comparado sem tempo constante; enumeração de usuários por tempo de resposta; IP de auditoria forjável; erros internos devolvidos ao cliente; injeção de HTML nos e-mails de alerta; CSP com `unsafe-inline` em scripts e CORS desnecessário.
+
+Detalhes dos controles em [SECURITY.md](SECURITY.md).
+
+Mudanças que exigem ação ao atualizar uma instalação existente:
+
+1. Rodar `npx prisma migrate deploy` (novas colunas `mfaUltimoPasso` e `credenciaisAlteradasEm`).
+2. Definir `APP_ENCRYPTION_KEY` e `CRON_SECRET` (veja `.env.example`) e trocar o `NEXTAUTH_SECRET`.
+3. Mover os arquivos de `public/uploads/` para o novo diretório (`storage/uploads/` ou `UPLOAD_DIR`).
+4. O agendador do cron passa a enviar o segredo no cabeçalho `Authorization: Bearer`.

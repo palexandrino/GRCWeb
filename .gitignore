@@ -1,0 +1,59 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files - Ignora os arquivos com dados sensíveis, mas permite o template
+
+.env.local
+.env.development
+.env.production
+.env.development.local
+.env.production.local
+.env.test.local
+
+# Garante que o template de exemplo NUNCA seja ignorado pelo git
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+/src/generated/prisma
+# segredos e variaveis de ambiente (nunca versionar)
+.env
+.env*
+!.env.example
+
+# evidências enviadas pelos usuários (fora de public/, nunca versionar)
+/storage/

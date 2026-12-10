@@ -1,0 +1,237 @@
+// src/app/(painel)/page.tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+// ------------------------------------------------------------
+// TIPOS E CONFIGURAÇÕES
+// ------------------------------------------------------------
+type Controle = {
+  id: string;
+  nome: string;
+  proximaRevisao: string;
+  responsavelEmail: string;
+};
+
+type DashboardData = {
+  totalControles: number;
+  totalNormas: number;
+  totalRequisitos: number;
+  totalEvidencias: number;
+  evidenciasEmAnalise: number;
+  controlesConformes: number;
+  controlesAVencer: number;
+  controlesVencidos: number;
+  proximosControles: Controle[];
+};
+
+// CORREÇÃO VISUAL: Ajustado para disparar o alerta amarelo apenas nos últimos 7 dias
+function obterStatusControle(proximaRevisaoISO: string): "Conforme" | "A Vencer" | "Vencido" {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+
+  const revisao = new Date(proximaRevisaoISO);
+  revisao.setHours(0, 0, 0, 0);
+
+  const diffMs = revisao.getTime() - hoje.getTime();
+  const diffDias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDias < 0) return "Vencido";
+  if (diffDias <= 7) return "A Vencer"; // Janela reduzida de 30 para 7 dias críticos
+  return "Conforme";
+}
+
+function formatarData(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+}
+
+// ------------------------------------------------------------
+// COMPONENTE PRINCIPAL
+// ------------------------------------------------------------
+export default function DashboardPage() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    async function carregarDashboard() {
+      try {
+        const [resN, resR, resC, resE] = await Promise.all([
+          fetch("/api/normas"),
+          fetch("/api/requisitos"),
+          fetch("/api/controles"),
+          fetch("/api/evidencias"),
+        ]);
+
+        const [jsonN, jsonR, jsonC, jsonE] = await Promise.all([
+          resN.json(),
+          resR.json(),
+          resC.json(),
+          resE.json(),
+        ]);
+
+        const listaControles: any[] = jsonC.data || [];
+
+        let conformes = 0;
+        let aVencer = 0;
+        let vencidos = 0;
+
+        listaControles.forEach((c) => {
+          const st = obterStatusControle(c.proximaRevisao);
+          if (st === "Conforme") conformes++;
+          else if (st === "A Vencer") aVencer++;
+          else if (st === "Vencido") vencidos++;
+        });
+
+        // CORRIGIDO: Mapeando os totais com base na extensão (.length) real do array em 'data'
+        setData({
+          totalNormas: jsonN.data ? jsonN.data.length : (jsonN.total || 0),
+          totalRequisitos: jsonR.data ? jsonR.data.length : (jsonR.total || 0),
+          totalEvidencias: jsonE.data ? jsonE.data.length : (jsonE.total || 0),
+          evidenciasEmAnalise: (jsonE.data || []).filter((e: { status: string }) => e.status === "EM_ANALISE").length,
+          totalControles: listaControles.length,
+          controlesConformes: conformes,
+          controlesAVencer: aVencer,
+          controlesVencidos: vencidos,
+          proximosControles: listaControles.slice(0, 5),
+        });
+      } catch (error) {
+        console.error("Erro ao montar o dashboard:", error);
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarDashboard();
+  }, []);
+
+  if (carregando) {
+    return (
+      <div className="py-20 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-slate-400">Consolidando métricas globais de GRC...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
+      
+      {/* NAVEGAÇÃO RÁPIDA ATRAVÉS DE LINKS */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Link href="/normas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">📚 Frameworks</span>
+          <span className="text-xs font-mono text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-900/40">{data?.totalNormas}</span>
+        </Link>
+        <Link href="/requisitos" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">📋 Requisitos</span>
+          <span className="text-xs font-mono text-violet-400 bg-violet-950/50 px-1.5 py-0.5 rounded border border-violet-900/40">{data?.totalRequisitos}</span>
+        </Link>
+        <Link href="/controles" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">🛡️ Controles</span>
+          <span className="text-xs font-mono text-teal-400 bg-teal-950/50 px-1.5 py-0.5 rounded border border-teal-900/40">{data?.totalControles}</span>
+        </Link>
+        <Link href="/evidencias" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">📎 Evidências</span>
+          <span className="text-xs font-mono text-sky-400 bg-sky-950/50 px-1.5 py-0.5 rounded border border-sky-900/40">{data?.totalEvidencias}</span>
+        </Link>
+      </section>
+
+      {/* FILA DE REVISÃO */}
+      {(data?.evidenciasEmAnalise ?? 0) > 0 && (
+        <Link
+          href="/evidencias"
+          className="flex items-center justify-between gap-4 rounded-xl border border-amber-800/50 bg-amber-950/20 hover:bg-amber-950/30 px-5 py-4 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl" aria-hidden>📥</span>
+            <div>
+              <p className="text-sm font-semibold text-amber-200">
+                {data?.evidenciasEmAnalise} {data?.evidenciasEmAnalise === 1 ? "evidência aguardando revisão" : "evidências aguardando revisão"}
+              </p>
+              <p className="text-xs text-amber-300/70">Evidências só renovam o prazo do controle depois de aprovadas por um auditor.</p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-amber-300 whitespace-nowrap">Revisar →</span>
+        </Link>
+      )}
+
+      {/* DISTRIBUIÇÃO DINÂMICA DE STATUS */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="bg-slate-900/40 border border-emerald-900/50 rounded-2xl p-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl" />
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-500">Controles Conformes</p>
+          <p className="text-4xl font-bold text-emerald-400 mt-2">{data?.controlesConformes}</p>
+          <p className="text-xs text-slate-500 mt-1">Revisões periódicas atualizadas</p>
+        </div>
+
+        <div className="bg-slate-900/40 border border-amber-900/50 rounded-2xl p-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl" />
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-500">A Vencer (Próximos 7d)</p>
+          <p className="text-4xl font-bold text-amber-400 mt-2">{data?.controlesAVencer}</p>
+          <p className="text-xs text-slate-500 mt-1">Janelas de reavaliação críticas abertas</p>
+        </div>
+
+        <div className="bg-slate-900/40 border border-red-900/50 rounded-2xl p-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-2xl" />
+          <p className="text-xs font-semibold uppercase tracking-wider text-red-500">Controles Vencidos</p>
+          <p className="text-4xl font-bold text-red-400 mt-2">{data?.controlesVencidos}</p>
+          <p className="text-xs text-slate-400 font-medium mt-1">🚨 Necessita mitigação imediata</p>
+        </div>
+      </section>
+
+      {/* FILA CRÍTICA DE REVISÕES (TOP 5) */}
+      <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div className="mb-4">
+          <h3 className="text-base font-semibold text-white">Cronograma Crítico de Ação</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Prioridade cronológica estrita dos prazos de GRC</p>
+        </div>
+
+        {!data?.proximosControles || data.proximosControles.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-600 border border-dashed border-slate-800 rounded-xl">
+            Nenhum controle ativo para monitorar prazos.
+          </div>
+        ) : (
+          <div className="overflow-hidden border border-slate-800/80 rounded-xl">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-950/60 border-b border-slate-800 text-slate-500 text-xs text-left">
+                  <th className="px-5 py-3 font-medium">Procedimento / Controle</th>
+                  <th className="px-5 py-3 font-medium hidden sm:table-cell">Responsável</th>
+                  <th className="px-5 py-3 font-medium">Prazo Limite</th>
+                  <th className="px-5 py-3 font-medium text-center">Gravidade</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 bg-slate-900/20">
+                {data.proximosControles.map((c) => {
+                  const status = obterStatusControle(c.proximaRevisao);
+                  return (
+                    <tr key={c.id} className="hover:bg-slate-800/20 transition-colors">
+                      <td className="px-5 py-3 font-medium text-slate-200">{c.nome}</td>
+                      <td className="px-5 py-3 text-xs text-slate-500 hidden sm:table-cell">{c.responsavelEmail}</td>
+                      <td className="px-5 py-3 text-xs text-slate-400 font-mono">{formatarData(c.proximaRevisao)}</td>
+                      <td className="px-5 py-3">
+                        <div className="flex justify-center">
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border
+                            ${status === "Vencido" ? "text-red-400 bg-red-950/30 border-red-900/50" : ""}
+                            ${status === "A Vencer" ? "text-amber-400 bg-amber-950/30 border-amber-900/50" : ""}
+                            ${status === "Conforme" ? "text-emerald-400 bg-emerald-950/30 border-emerald-900/50" : ""}
+                          `}>
+                            {status}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      
+    </main>
+  );
+}

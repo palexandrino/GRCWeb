@@ -1,0 +1,75 @@
+// src/proxy.ts (no Next 16, "proxy" substitui o antigo middleware.ts)
+//
+// Primeira barreira de acesso e Content Security Policy com nonce.
+// A barreira definitiva continua nas rotas (exigirSessao), que relê o usuário no banco:
+// o proxy só lê o JWT e serve para bloquear cedo e redirecionar páginas.
+
+import { NextRequest, NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
+
+const ROTAS_PUBLICAS_API = [/^\/api\/auth\//, /^\/api\/cron\//];
+const PAGINAS_PUBLICAS = [/^\/login\/?$/];
+const PAGINAS_ADMIN = [/^\/admin(\/|$)/, /^\/importar(\/|$)/];
+
+function politicaCsp(nonce: string): string {
+  const dev = process.env.NODE_ENV !== "production";
+  const https = (process.env.NEXTAUTH_URL ?? "").startsWith("https://");
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    `connect-src 'self'${dev ? " ws:" : ""}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(https ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const ehApi = pathname.startsWith("/api/");
+
+  const publica =
+    ROTAS_PUBLICAS_API.some((r) => r.test(pathname)) ||
+    PAGINAS_PUBLICAS.some((r) => r.test(pathname)) ||
+    (pathname === "/api/admin/config" && req.method === "GET");
+
+  if (!publica) {
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+
+    if (!token) {
+      if (ehApi) return NextResponse.json({ success: false, message: "Não autenticado." }, { status: 401 });
+      const login = new URL("/login", req.url);
+      login.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(login);
+    }
+
+    if (!ehApi && PAGINAS_ADMIN.some((r) => r.test(pathname)) && token.role !== "ADMIN") {
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+  }
+
+  if (ehApi) return NextResponse.next();
+
+  // Páginas: CSP com nonce por requisição. O Next aplica o nonce aos próprios scripts.
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = politicaCsp(nonce);
+  const cabecalhos = new Headers(req.headers);
+  cabecalhos.set("x-nonce", nonce);
+  cabecalhos.set("Content-Security-Policy", csp);
+
+  const resposta = NextResponse.next({ request: { headers: cabecalhos } });
+  resposta.headers.set("Content-Security-Policy", csp);
+  return resposta;
+}
+
+export const config = {
+  matcher: [
+    // Tudo, exceto arquivos estáticos do Next e da pasta public
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
+};

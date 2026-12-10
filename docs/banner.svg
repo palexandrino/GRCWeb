@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="GRCWeb — Governança, Risco e Compliance">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.6" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1e293b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="16" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- escudo -->
+  <g transform="translate(96 84)">
+    <rect width="152" height="152" rx="32" fill="#4f46e5"/>
+    <path d="M76 30 L116 46 V78 C116 104 99 122 76 132 C53 122 36 104 36 78 V46 Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M58 80 L71 93 L96 67" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="292" y="134" font-size="76" font-weight="800" fill="#f8fafc" letter-spacing="-1">GRCWeb</text>
+    <rect x="296" y="154" width="120" height="5" rx="2.5" fill="url(#ac)"/>
+    <text x="294" y="200" font-size="27" fill="#cbd5e1">Governança, Risco e Compliance com segurança desde o desenho</text>
+  </g>
+
+  <!-- chips de normas -->
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">
+  <g transform="translate(294 238)"><rect width="150" height="34" rx="17" fill="#0b1224" stroke="#334155"/><text x="75.0" y="22" text-anchor="middle" fill="#a5b4fc">ISO/IEC 27001</text></g>
+  <g transform="translate(456 238)"><rect width="80" height="34" rx="17" fill="#0b1224" stroke="#334155"/><text x="40.0" y="22" text-anchor="middle" fill="#a5b4fc">LGPD</text></g>
+  <g transform="translate(548 238)"><rect width="150" height="34" rx="17" fill="#0b1224" stroke="#334155"/><text x="75.0" y="22" text-anchor="middle" fill="#a5b4fc">CIS Controls v8</text></g>
+  <g transform="translate(710 238)"><rect width="138" height="34" rx="17" fill="#0b1224" stroke="#334155"/><text x="69.0" y="22" text-anchor="middle" fill="#a5b4fc">NIST CSF 2.0</text></g>
+  <g transform="translate(860 238)"><rect width="104" height="34" rx="17" fill="#0b1224" stroke="#334155"/><text x="52.0" y="22" text-anchor="middle" fill="#a5b4fc">PCI DSS</text></g>
+  </g>
+</svg>
