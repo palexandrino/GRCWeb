@@ -23,15 +23,17 @@ Divisão de papéis: o **GovernorWeb mede** (coleta somente leitura de identidad
 | Banco | PostgreSQL, Prisma 7 (gerador `prisma-client` em `src/generated/prisma`, adaptador `@prisma/adapter-pg`, configuração em `prisma.config.ts`). O salto para o Prisma 8 é feito junto com o GovernorWeb |
 | Relatórios | jsPDF + jspdf-autotable, Chart.js |
 | E-mail | nodemailer (alertas de vencimento via rota de cron) |
+| Testes | Vitest: `npm test` (unitários) e `npm run test:db` (PostgreSQL real, banco descartável) |
 | CI | GitHub Actions: lint, typecheck, build, npm audit, Semgrep, gitleaks, Trivy, SBOM, CodeQL, OSV-Scanner e Scorecard; Dependabot com cooldown |
 
 ## Pendências de segurança
 
-Ver `docs/security-exceptions.md` (E1 a E5) e `docs/threat-model.md`. Plano em PRs: PR3 testes (Vitest, inclusive de banco); PR4 MFA obrigatório, auditoria append-only com hash encadeado, Dockerfile e checagem de origem (v0.4.0).
+Ver `docs/security-exceptions.md` (E1 a E5) e `docs/threat-model.md`. Plano: PR4 MFA obrigatório, auditoria append-only com hash encadeado, Dockerfile e checagem de origem (v0.4.0).
 
 ## Como trabalhar neste repositório
 
 - Blocos pequenos e incrementais. Antes de cada bloco, dizer o que vai fazer e quais arquivos vai tocar; depois, o que mudou e como testar.
+- Toda regra de acesso nova ganha teste em `src/test/*.db.test.ts` (sessão simulada com `vi.mock("next-auth/jwt")`), inclusive o caso negativo.
 - Sempre incluir os comandos necessários (npm, Prisma). Depois de mudar o schema: `npx prisma migrate dev` e `npx prisma generate`.
 - Código modular e tipado, com comentários em português onde a lógica não for óbvia.
 - Commits pequenos, mensagem em português, no padrão `tipo: descrição`.
