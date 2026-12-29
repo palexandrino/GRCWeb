@@ -390,7 +390,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **Trust Center:** página pública com certificações e controles, com documentos sensíveis liberados sob aceite de NDA.
 
 ### 🇧🇷 Fase 6 — Regulação brasileira
-- [ ] **Frameworks prontos** para o setor financeiro e de pagamentos, como a Resolução CMN 4.893 e a Resolução BCB 85.
+- [ ] **Frameworks prontos** para o setor financeiro e de pagamentos: Resolução CMN 4.893 (com as alterações da CMN 5.274/2025) e Resolução BCB 85 (com as da BCB 538/2025).
 - [ ] **Módulo LGPD:** registro das operações de tratamento (ROPA), relatório de impacto (RIPD), pedidos de titulares com prazo e registro de incidentes com o prazo de comunicação à ANPD.
 - [ ] **Biblioteca de frameworks públicos** pré-carregada (NIST CSF 2.0, CIS Controls) com os mapeamentos oficiais entre eles.
 
@@ -405,13 +405,14 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] **Testes automatizados:** Vitest para `src/lib` e testes de integração contra PostgreSQL real (v0.4.0).
 - [x] **Imagem Docker** com usuário sem privilégio, varrida pelo Trivy no CI (v0.4.0).
 - [x] **Trilha de auditoria encadeada por hash**, com verificação de integridade (v0.4.0).
+- [x] **Proteção contra CSRF:** rotas de escrita só aceitam requisições da própria origem (v0.4.0).
 - [ ] **Âncora externa da cadeia:** publicar o último hash num armazenamento imutável.
 - [ ] **Camada de serviços** (`src/server/services`) separando as regras de negócio das rotas.
 - [ ] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura.
 - [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.
 
 ### 🎨 Experiência de uso
-- [ ] Telas que escondem o que o perfil não pode fazer.
+- [ ] Telas que escondem o que o perfil não pode fazer (já feito em normas, requisitos e controles; falta revisar as demais).
 - [ ] Modais e notificações no lugar de `confirm()`, `prompt()` e `alert()`.
 - [ ] Paginação e busca nas listas.
 - [ ] Linha do tempo de cada controle, com todas as evidências e decisões.

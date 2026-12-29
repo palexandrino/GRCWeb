@@ -2,7 +2,12 @@
 
 ## Como reportar uma vulnerabilidade
 
-Não abra uma issue pública. Use a aba **Security > Report a vulnerability** do repositório ou escreva para o mantenedor. A resposta inicial sai em até 5 dias úteis.
+Não abra uma issue pública. Reporte de forma privada:
+
+1. Formulário privado do GitHub: https://github.com/palexandrino/GRCWeb/security/advisories/new
+2. Se não puder usar o GitHub, contato pelo LinkedIn: https://www.linkedin.com/in/pfalexandrino
+
+A resposta inicial sai em até 5 dias úteis. Depois da correção, a falha é divulgada num security advisory, com crédito a quem reportou (se quiser).
 
 ## O que o sistema protege
 
