@@ -5,11 +5,14 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { mensagemDeErro } from "@/lib/erro";
+import { useDialogo } from "@/components/Dialogo";
+import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
 
 type UsuarioLista = {
   id: string;
   nome: string;
   email: string;
+  origem?: string;
   role: string;
   mfaAtivo: boolean;
   criadoEm: string;
@@ -39,12 +42,14 @@ type DestinatarioIntegrado = {
 
 export default function AdminPanelPage() {
   const { data: session, status } = useSession();
+  const { confirmar, avisar } = useDialogo();
   const router = useRouter();
   
   const [abaAtiva, setAbaAtiva] = useState<"usuarios" | "importar" | "branding" | "logs" | "notificacoes" | "perigo">("usuarios");
   const [usuarios, setUsuarios] = useState<UsuarioLista[]>([]);
   const [logs, setLogs] = useState<LogAtividade[]>([]);
   const [integridade, setIntegridade] = useState<{ integra: boolean; total: number; ultimoHash: string | null } | null>(null);
+  const listaLogs = usePaginacao(logs, (l) => [l.acao, l.detalhes, l.usuario?.nome, l.usuario?.email], 50);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -207,7 +212,7 @@ export default function AdminPanelPage() {
   }
 
   async function handleRemoverEmailAdicional(id: string) {
-    if (!confirm("Deseja remover este e-mail adicional da lista de alertas?")) return;
+    if (!(await confirmar({ titulo: "Remover destinatário?", mensagem: "O e-mail deixa de receber os alertas de vencimento.", textoConfirmar: "Remover", perigo: true }))) return;
     setProcessando(true);
     try {
       const res = await fetch(`/api/admin/notificacoes/destinatarios?id=${id}`, { method: "DELETE" });
@@ -283,11 +288,11 @@ export default function AdminPanelPage() {
 
   async function handleExcluirUsuario(u: UsuarioLista) {
     if (u.email === session?.user?.email) {
-      alert("Operação bloqueada: Você não pode excluir a sua própria conta activa.");
+      avisar("Você não pode excluir a sua própria conta.", "erro");
       return;
     }
 
-    if (!confirm(`Deseja revogar o acesso e deletar permanentemente o usuário "${u.nome}" (${u.email})?`)) return;
+    if (!(await confirmar({ titulo: "Excluir usuário?", mensagem: `${u.nome} (${u.email}) perde o acesso na hora. Os registros de auditoria dele são mantidos.`, textoConfirmar: "Excluir", perigo: true }))) return;
 
     setProcessando(true);
     try {
@@ -422,10 +427,15 @@ export default function AdminPanelPage() {
   }
 
   async function handleZerarSistema() {
-    const confirmacao1 = confirm("⚠️ ATENÇÃO CRÍTICA!\n\nVocê está prestes a apagar todos os registros de GRC.\n\nDeseja continuar?");
-    if (!confirmacao1) return;
-    const confirmacao2 = prompt("Para confirmar, digite seu e-mail de administrador atual:");
-    if (confirmacao2 !== session?.user?.email) { alert("Validação incorreta. Operação cancelada."); return; }
+    // Dupla checagem: o modal exige digitar o próprio e-mail; a API exige a frase de confirmação
+    const ok = await confirmar({
+      titulo: "Apagar todos os dados de GRC?",
+      mensagem: "Normas, requisitos, controles e evidências (com os arquivos) serão apagados. A trilha de auditoria é mantida. Não há como desfazer.",
+      textoConfirmar: "Apagar tudo",
+      perigo: true,
+      exigirTexto: session?.user?.email ?? "",
+    });
+    if (!ok) return;
     setProcessando(true);
     try {
       const confirmacao = "APAGAR TODOS OS DADOS"; // frase exigida pela API após a dupla confirmação acima
@@ -435,14 +445,14 @@ export default function AdminPanelPage() {
         body: JSON.stringify({ confirmacao }),
       });
       if (!res.ok) throw new Error("Erro de processamento no reset.");
-      alert("Sistema limpo e uploads removidos!");
-      window.location.reload();
+      avisar("Dados de GRC e arquivos apagados.", "sucesso");
+      setTimeout(() => window.location.reload(), 1500);
     } catch (err) { setErro(mensagemDeErro(err)); setProcessando(false); }
   }
 
   // 🚀 NOVO RECURSO: Disparador de e-mail de teste via painel administrativo
   async function handleDispararTesteNotificacao() {
-    if (!confirm("Deseja forçar o processamento do motor e disparar os e-mails de testes agora?")) return;
+    if (!(await confirmar({ titulo: "Disparar os alertas agora?", mensagem: "Os responsáveis por controles vencidos ou a vencer em 7 dias recebem o e-mail imediatamente.", textoConfirmar: "Disparar" }))) return;
     setProcessando(true);
     setErro(null);
     setSucesso(null);
@@ -570,6 +580,11 @@ export default function AdminPanelPage() {
                           u.role === 'AUDITOR' ? 'bg-indigo-950/40 text-indigo-400 border-indigo-900/40' :
                           'bg-slate-800 text-slate-400 border-slate-700'
                         }`}>{u.role}</span>
+                        {u.origem && u.origem !== "LOCAL" && (
+                          <span className="ml-1 px-2 py-0.5 font-bold rounded text-[10px] uppercase border bg-sky-950/40 text-sky-300 border-sky-900/40" title="Conta do login corporativo">
+                            {u.origem === "ENTRA" ? "Entra ID" : "Google"}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-center">
                         {u.mfaAtivo ? (
@@ -713,6 +728,12 @@ export default function AdminPanelPage() {
         </form>
       )}
 
+      {abaAtiva === "logs" && (
+        <div className="mb-3 flex justify-end">
+          <CampoBusca valor={listaLogs.termo} aoMudar={listaLogs.setTermo} placeholder="Buscar ação, detalhe ou usuário" />
+        </div>
+      )}
+
       {abaAtiva === "logs" && integridade && (
         <div className={`mb-3 rounded-lg border px-4 py-3 text-xs ${integridade.integra ? "border-emerald-800/60 bg-emerald-950/30 text-emerald-300" : "border-red-800/60 bg-red-950/40 text-red-300"}`}>
           {integridade.integra
@@ -733,12 +754,12 @@ export default function AdminPanelPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {logs.length === 0 ? (
+              {listaLogs.itensDaPagina.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-8 text-center text-slate-600 font-sans">Nenhuma atividade registrada na trilha de auditoria.</td>
                 </tr>
               ) : (
-                logs.map((l) => (
+                listaLogs.itensDaPagina.map((l) => (
                   <tr key={l.id} className="hover:bg-slate-800/20 text-slate-300">
                     <td className="px-4 py-3 text-slate-500">{new Date(l.criadoEm).toLocaleString("pt-BR")}</td>
                     <td className="px-4 py-3"><span className="text-indigo-400 font-bold">{l.acao}</span></td>
@@ -751,6 +772,7 @@ export default function AdminPanelPage() {
               )}
             </tbody>
           </table>
+          <Paginacao pagina={listaLogs.pagina} totalPaginas={listaLogs.totalPaginas} aoMudar={listaLogs.setPagina} />
         </div>
       )}
 

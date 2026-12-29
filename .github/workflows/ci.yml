@@ -111,6 +111,11 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+      - name: Valida o compose.yaml
+        run: |
+          cp .env.example .env
+          POSTGRES_PASSWORD=ci docker compose config --quiet
+          rm .env
       - name: Constrói as imagens (aplicação e migração)
         run: |
           docker build -t grcweb:ci .

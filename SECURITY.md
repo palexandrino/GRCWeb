@@ -23,6 +23,7 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Autenticação | Códigos de recuperação de uso único, guardados só como hash e consumidos de forma atômica | `src/lib/auth.ts` |
 | Autenticação | Limite de tentativas por IP e por conta no login, no MFA e na troca de senha | `src/lib/rate-limit.ts` |
 | Autenticação | Tempo de resposta igual para e-mail existente e inexistente (sem enumeração de contas) | `src/lib/auth.ts` |
+| Login corporativo | OIDC com Entra ID (tenant fixo, perfil pelo grupo, grupo de acesso opcional) e Google Workspace (e-mail verificado, domínio permitido). Conta SSO não entra por senha; mudança de perfil no diretório encerra as sessões | `src/lib/sso.ts`, `docs/sso.md` |
 | Sessão | JWT de 8 horas; troca de senha, reset de MFA e mudança de papel encerram as sessões abertas | `src/lib/sessao.ts` |
 | Autorização | Toda rota de API chama `exigirSessao()`, que relê usuário e papel no banco a cada requisição | `src/lib/sessao.ts` |
 | Autorização | Proxy bloqueia cedo rotas e páginas sem sessão (segunda barreira) | `src/proxy.ts` |

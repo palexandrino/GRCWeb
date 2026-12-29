@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useDialogo } from "@/components/Dialogo";
+import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
 
 // ------------------------------------------------------------
 // TIPOS
@@ -125,6 +127,7 @@ async function carregarEvidencias(controleId: string): Promise<Evidencia[] | nul
 
 export default function EvidenciasPage() {
   const { data: session } = useSession();
+  const { confirmar } = useDialogo();
   const [evidencias, setEvidencias] = useState<Evidencia[]>([]);
   const [controles, setControles] = useState<Controle[]>([]);
   const [autoaprovacao, setAutoaprovacao] = useState(false);
@@ -175,6 +178,7 @@ export default function EvidenciasPage() {
     () => (filtroStatus ? evidencias.filter((e) => e.status === filtroStatus) : evidencias),
     [evidencias, filtroStatus]
   );
+  const listaEvidencias = usePaginacao(visiveis, (e) => [e.nomeArquivo, e.descricao, e.controle?.nome, e.enviadoPor?.nome]);
 
   useEffect(() => {
     // Recarrega a lista quando o filtro muda; "ativo" descarta respostas de filtros anteriores
@@ -372,7 +376,7 @@ export default function EvidenciasPage() {
 
   async function handleExcluir(evidencia: Evidencia) {
     if (!eAdmin) return;
-    if (!confirm(`Excluir "${evidencia.nomeArquivo}"?\nO arquivo será removido permanentemente do servidor.`)) return;
+    if (!(await confirmar({ titulo: `Excluir "${evidencia.nomeArquivo}"?`, mensagem: "O arquivo é removido do servidor. Não há como desfazer.", textoConfirmar: "Excluir", perigo: true }))) return;
 
     setExcluindoId(evidencia.id);
     try {
@@ -545,6 +549,7 @@ export default function EvidenciasPage() {
             <option value="">Todos os Controles</option>
             {controles.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
+          <CampoBusca valor={listaEvidencias.termo} aoMudar={listaEvidencias.setTermo} placeholder="Buscar arquivo, descrição ou controle" />
         </div>
 
         <div className="flex flex-wrap gap-2 mb-5" role="tablist" aria-label="Filtrar por status">
@@ -592,7 +597,7 @@ export default function EvidenciasPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {visiveis.map((ev) => (
+                {listaEvidencias.itensDaPagina.map((ev) => (
                   <tr
                     key={ev.id}
                     onClick={() => abrirDetalhes(ev.id)}
@@ -643,6 +648,7 @@ export default function EvidenciasPage() {
                 ))}
               </tbody>
             </table>
+            <Paginacao pagina={listaEvidencias.pagina} totalPaginas={listaEvidencias.totalPaginas} aoMudar={listaEvidencias.setPagina} />
           </div>
         )}
       </section>

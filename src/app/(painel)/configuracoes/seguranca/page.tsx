@@ -5,9 +5,11 @@ import { useState, useEffect, useRef } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { mensagemDeErro } from "@/lib/erro";
+import { useDialogo } from "@/components/Dialogo";
 
 export default function SegurancaPage() {
   const { update } = useSession();
+  const { avisar } = useDialogo();
   const router = useRouter();
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
@@ -15,6 +17,8 @@ export default function SegurancaPage() {
   
   const [mfaAtivo, setMfaAtivo] = useState(false);
   const [mfaAtivoAoCarregar, setMfaAtivoAoCarregar] = useState(false);
+  // Conta do login corporativo (ENTRA ou GOOGLE): a senha é gerida no provedor
+  const [origemConta, setOrigemConta] = useState<string | null>(null);
   const [mfaQrCode, setMfaQrCode] = useState<string | null>(null);
   const [mfaSecretText, setMfaSecretText] = useState<string | null>(null);
   const [codigoMfaInput, setCodigoMfaInput] = useState("");
@@ -40,6 +44,7 @@ export default function SegurancaPage() {
           return;
         }
         const json = await res.json();
+        if (json.success && json.origem && json.origem !== "LOCAL") setOrigemConta(json.origem);
         if (json.success && json.mfaAtivo) {
           setMfaAtivo(true);
           setMfaAtivoAoCarregar(true);
@@ -189,8 +194,10 @@ export default function SegurancaPage() {
   function handleCopiarCodigosBackup() {
     if (!codigosBackupGerados) return;
     const blocoTexto = codigosBackupGerados.join("\n");
-    navigator.clipboard.writeText(blocoTexto);
-    alert("Copiado! Salve os códigos em um local seguro antes de fechar a página.");
+    navigator.clipboard
+      .writeText(blocoTexto)
+      .then(() => avisar("Códigos copiados. Guarde-os num local seguro antes de sair.", "sucesso"))
+      .catch(() => avisar("Não foi possível copiar. Selecione e copie os códigos manualmente.", "erro"));
   }
 
   return (
@@ -255,6 +262,15 @@ export default function SegurancaPage() {
         </div>
       )}
 
+      {origemConta ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-2">
+          <h3 className="text-sm font-semibold text-white border-b border-slate-800 pb-2">Credencial de Acesso</h3>
+          <p className="text-sm text-slate-400">
+            Esta conta entra pelo login corporativo ({origemConta === "ENTRA" ? "Microsoft Entra ID" : "Google Workspace"}). A senha e o
+            desligamento são geridos no provedor de identidade.
+          </p>
+        </div>
+      ) : (
       <form onSubmit={handleTrocarSenha} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <h3 className="text-sm font-semibold text-white border-b border-slate-800 pb-2">Credencial de Acesso</h3>
         <div>
@@ -275,6 +291,7 @@ export default function SegurancaPage() {
           </button>
         </div>
       </form>
+      )}
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <h3 className="text-sm font-semibold text-white border-b border-slate-800 pb-2">🔒 Autenticação de Dois Fatores (MFA)</h3>

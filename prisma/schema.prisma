@@ -163,6 +163,11 @@ model Usuario {
   // Sessões emitidas antes desta data são recusadas (troca de senha, reset de MFA, mudança de papel)
   credenciaisAlteradasEm DateTime?
 
+  // Login corporativo (SSO): LOCAL, ENTRA ou GOOGLE, e o identificador imutável no provedor
+  // (oid no Entra ID, sub no Google). Conta SSO não entra com senha local.
+  origem    String  @default("LOCAL")
+  idExterno String?
+
   // Relações inversas
   logs               LogAtividade[]
   evidenciasEnviadas  Evidencia[]           @relation("EvidenciasEnviadas")
@@ -172,6 +177,8 @@ model Usuario {
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+
+  @@unique([origem, idExterno])
 }
 
 // ============================================================

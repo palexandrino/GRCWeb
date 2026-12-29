@@ -11,6 +11,8 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 2026-12-30 | MFA do Entra aceito só com evidência | O token v2 do Entra nem sempre traz `amr`; por isso o login conta como MFA apenas com `mfa` no `amr` ou quando o administrador declara `SSO_ENTRA_MFA_GARANTIDO=true` (acesso condicional exigindo MFA). Sem isso, o usuário ativa o TOTP do GRCWeb. Google sempre exige o TOTP. |
+| 2026-12-30 | Desligamento pelo SSO vale no próximo login | O GRCWeb não consulta o diretório a cada requisição (seria preciso permissão de leitura no Graph). A sessão dura no máximo 8 horas; para corte imediato, o administrador exclui o usuário no GRCWeb. |
 | 2026-12-29 | Exceção E1 encerrada: MFA obrigatório para todos os perfis | Sem MFA ativo, o proxy só abre a tela de ativação e `exigirSessao` devolve 403 (`MFA_OBRIGATORIO`). O usuário não desativa o próprio MFA; o administrador redefine. Coberto por testes de banco. |
 | 2026-12-29 | Exceção E2 encerrada: trilha append-only com hash encadeado | Triggers recusam UPDATE, DELETE e TRUNCATE (exceto desvincular usuário excluído, com o autor preservado em `ator`); `log_atividade_verificar()` aponta a primeira linha alterada. Testado inclusive com adulteração por superusuário. Âncora externa: E6. |
 | 2026-12-29 | Exceção E4 encerrada: checagem de origem nas rotas de escrita | `Origin` precisa ser a própria aplicação e `Sec-Fetch-Site`, quando enviado, `same-origin`. NextAuth (token CSRF próprio) e cron (segredo no cabeçalho) ficam isentos. |

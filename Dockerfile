@@ -2,7 +2,8 @@
 # GRCWeb — imagens da aplicação e da migração
 #
 #   docker build -t grcweb:<versao> .                            (aplicação, Next.js standalone)
-#   docker build --target migracao -t grcweb-migracao:<versao> . (prisma migrate deploy)
+#   docker build --target migracao -t grcweb-migracao:<versao> . (prisma migrate deploy e seed)
+#   docker compose up -d                                          (aplicação + PostgreSQL, ver compose.yaml)
 #
 # Imagem base fixada por digest; o Dependabot (docker) atualiza tag e digest juntos.
 
@@ -30,10 +31,13 @@ COPY --from=dependencias --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json prisma.config.ts ./
 COPY --chown=node:node prisma ./prisma
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && chown node:node /app
 USER node
-# Baixa os binários do Prisma no build, para a migração não depender de internet ao rodar
-RUN DATABASE_URL="postgresql://x@localhost/x" node_modules/.bin/prisma version > /dev/null
+# Baixa os binários do Prisma e gera o cliente no build: a migração e o seed não dependem de internet ao rodar
+RUN DATABASE_URL="postgresql://x@localhost/x" node_modules/.bin/prisma version > /dev/null \
+ && DATABASE_URL="postgresql://x@localhost/x" node_modules/.bin/prisma generate > /dev/null
+# Padrão: aplica as migrations. Primeiro administrador: node_modules/.bin/tsx prisma/seed.ts
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 # ─── Aplicação (padrão: último estágio) ───

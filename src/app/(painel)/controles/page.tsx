@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Chart, registerables } from "chart.js";
+import { useDialogo } from "@/components/Dialogo";
+import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
 
 Chart.register(...registerables);
 
@@ -277,6 +279,7 @@ function SeletorRequisitos({
 // ------------------------------------------------------------
 export default function ControlesPage() {
   const { data: session } = useSession();
+  const { confirmar } = useDialogo();
   const [controles, setControles] = useState<Controle[]>([]);
   const [requisitos, setRequisitos] = useState<Requisito[]>([]);
   const [normas, setNormas] = useState<Norma[]>([]);
@@ -320,6 +323,8 @@ export default function ControlesPage() {
       c.controlesRequisitos?.some((cr) => cr.requisito.norma.id === filtroNormaId)
     );
   }, [controles, filtroNormaId]);
+  // A busca por texto vale só para a lista; o relatório PDF segue o filtro de framework
+  const listaControles = usePaginacao(controlesFiltrados, (c) => [c.nome, c.descricao, c.responsavelEmail]);
 
   async function buscarDados() {
     setCarregando(true);
@@ -390,7 +395,7 @@ export default function ControlesPage() {
 
   async function handleExcluir(controle: Controle) {
     if (!eAdmin) return;
-    if (!confirm(`Excluir o controle "${controle.nome}"?\nIsso removerá todos os vínculos de Requisitos e Evidências associadas.`)) return;
+    if (!(await confirmar({ titulo: `Excluir o controle "${controle.nome}"?`, mensagem: "Os vínculos com requisitos e as evidências do controle também serão removidos.", textoConfirmar: "Excluir", perigo: true }))) return;
 
     setExcluindoId(controle.id);
     try {
@@ -676,6 +681,7 @@ export default function ControlesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <CampoBusca valor={listaControles.termo} aoMudar={listaControles.setTermo} placeholder="Buscar controle ou responsável" />
             <div className="relative">
               <select
                 value={filtroNormaId}
@@ -729,7 +735,7 @@ export default function ControlesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {controlesFiltrados.map((controle) => {
+                {listaControles.itensDaPagina.map((controle) => {
                   const status = calcularStatus(controle.proximaRevisao);
                   return (
                     <tr key={controle.id} className="hover:bg-slate-800/30 transition-colors">
@@ -783,6 +789,7 @@ export default function ControlesPage() {
                 })}
               </tbody>
             </table>
+            <Paginacao pagina={listaControles.pagina} totalPaginas={listaControles.totalPaginas} aoMudar={listaControles.setPagina} />
           </div>
         )}
       </section>

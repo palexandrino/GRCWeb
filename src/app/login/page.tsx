@@ -1,7 +1,7 @@
 // src/app/login/page.tsx
 "use client";
 
-import { signIn } from "next-auth/react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
@@ -16,6 +16,35 @@ export default function LoginPage() {
 
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  // Login corporativo: botões só para os provedores configurados no servidor
+  const [provedoresSso, setProvedoresSso] = useState<{ id: string; nome: string }[]>([]);
+
+  useEffect(() => {
+    let ativo = true;
+    getProviders()
+      .then((lista) => {
+        if (!ativo || !lista) return;
+        const nomes: Record<string, string> = { "azure-ad": "Microsoft", google: "Google" };
+        setProvedoresSso(Object.values(lista).filter((p) => p.id in nomes).map((p) => ({ id: p.id, nome: nomes[p.id] })));
+      })
+      .catch(() => {});
+    // Erro devolvido pelo NextAuth no retorno do provedor (ex.: AccessDenied)
+    const erroUrl = new URLSearchParams(window.location.search).get("error");
+    if (erroUrl) {
+      const mensagens: Record<string, string> = {
+        AccessDenied: "Acesso negado pelo login corporativo. Verifique se a sua conta está no grupo ou domínio liberado.",
+        OAuthCallback: "Não foi possível concluir o login corporativo. Tente novamente.",
+      };
+      // Fora do corpo do efeito: a mensagem aparece logo depois da montagem
+      queueMicrotask(() => setErro(mensagens[erroUrl] ?? "Não foi possível concluir o login. Tente novamente."));
+    }
+    return () => { ativo = false; };
+  }, []);
+
+  function entrarComSso(id: string) {
+    const destino = new URLSearchParams(window.location.search).get("callbackUrl") || "/";
+    signIn(id, { callbackUrl: destino.startsWith("/") && !destino.startsWith("//") ? destino : "/" });
+  }
 
   // Busca o branding corporativo para injetar dinamicamente no título da guia
   useEffect(() => {
@@ -44,6 +73,7 @@ export default function LoginPage() {
     CREDENCIAIS_INVALIDAS: "E-mail ou senha incorretos. Tente novamente.",
     MFA_INVALIDO: "Código incorreto, expirado ou já utilizado. Verifique o app ou o kit de emergência.",
     MUITAS_TENTATIVAS: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+    USE_SSO: "Esta conta usa o login corporativo. Entre com o botão da Microsoft ou do Google.",
   };
 
   async function handleLogin(e: React.FormEvent) {
@@ -194,6 +224,24 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {!requerMfa && provedoresSso.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-600">
+              <span className="h-px flex-1 bg-slate-800" />ou<span className="h-px flex-1 bg-slate-800" />
+            </div>
+            {provedoresSso.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => entrarComSso(p.id)}
+                className="w-full py-3 px-4 rounded-lg text-sm font-medium border border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500 transition-colors cursor-pointer"
+              >
+                Entrar com {p.nome}
+              </button>
+            ))}
+          </div>
+        )}
 
       </div>
     </div>

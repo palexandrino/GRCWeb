@@ -25,15 +25,15 @@ export async function GET(req: NextRequest) {
   if (!sessao.ok) return sessao.resposta;
 
   try {
-    const usuario = await prisma.usuario.findUnique({ where: { id: sessao.usuario.id }, select: { id: true, email: true, mfaAtivo: true } });
+    const usuario = await prisma.usuario.findUnique({ where: { id: sessao.usuario.id }, select: { id: true, email: true, mfaAtivo: true, origem: true } });
     if (!usuario) return NextResponse.json({ success: false, message: "Usuário não localizado." }, { status: 404 });
-    if (usuario.mfaAtivo) return NextResponse.json({ success: true, mfaAtivo: true });
+    if (usuario.mfaAtivo) return NextResponse.json({ success: true, mfaAtivo: true, origem: usuario.origem });
 
     const segredo = novoSegredoTotp();
     const qrCode = await qrcode.toDataURL(uriTotp(usuario.email, segredo));
     await prisma.usuario.update({ where: { id: usuario.id }, data: { mfaSecret: cifrar(segredo), mfaUltimoPasso: null } });
 
-    return NextResponse.json({ success: true, mfaAtivo: false, secret: segredo, qrCode });
+    return NextResponse.json({ success: true, mfaAtivo: false, origem: usuario.origem, secret: segredo, qrCode });
   } catch (erro) {
     return erroInterno("GET /api/usuario/mfa", erro, "Erro ao iniciar a configuração do MFA.");
   }
