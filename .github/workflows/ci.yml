@@ -34,9 +34,41 @@ jobs:
       - run: npx prisma generate
       - run: npm run lint
       - run: npm run typecheck
+      - name: Testes unitários
+        run: npm test
       - run: npm run build
       - name: Dependências de produção sem vulnerabilidade alta
         run: npm run audit:prod
+
+  banco:
+    name: Testes de banco (fluxo de aprovação e sessão)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+        env:
+          POSTGRES_USER: grcweb
+          POSTGRES_PASSWORD: grcweb-ci
+          POSTGRES_DB: grcweb_teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U grcweb"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://grcweb:grcweb-ci@localhost:5432/grcweb_teste
+      NEXTAUTH_SECRET: ci-somente-teste-nao-usar-em-producao-0000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run test:db
 
   semgrep:
     name: Semgrep (OWASP)

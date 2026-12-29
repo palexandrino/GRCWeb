@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Testes:** Vitest com testes unitários (cifragem AES-GCM, esquemas Zod, TOTP com bloqueio de replay, rate limit, escape de HTML) e testes de integração contra PostgreSQL real, que chamam as rotas de verdade: papel exigido, segregação de funções, revisões simultâneas, autoaprovação, revogação de sessão e usuário excluído. Novo job "Testes de banco" no CI.
+
 - **Prisma 7:** migração do Prisma 5.22 para o 7.10.1, no mesmo padrão do GovernorWeb: gerador `prisma-client` com saída em `src/generated/prisma`, conexão pelo adaptador `@prisma/adapter-pg` e configuração do CLI em `prisma.config.ts`. Overrides de `effect` e `mysql2` para fechar alertas altos do CLI. Node.js 22.12 passa a ser o mínimo.
 - **Dependências:** next 16.5.3, chart.js 4.6.3 e nodemailer 11.1.0 (PRs do Dependabot); `eslint-config-next` 16.5.3, `@types/react`, tsx e `@types/node` 22. O Dependabot deixa de propor TypeScript 7 e ESLint 10 até o `eslint-config-next` suportá-los.
 - **CI e cadeia de suprimentos:** actions fixadas por SHA, `persist-credentials: false` e permissões mínimas por job; novos jobs de Semgrep, Trivy e SBOM (CycloneDX); workflows de OSV-Scanner e OpenSSF Scorecard; `npm ci --ignore-scripts`; Dependabot com grupos e cooldown de 7 dias; CODEOWNERS e templates de PR e issue.

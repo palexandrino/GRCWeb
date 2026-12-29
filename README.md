@@ -322,6 +322,8 @@ O segredo não é aceito na URL. O administrador também pode disparar os alerta
 | `npm run build` | Gera o cliente Prisma e compila para produção |
 | `npm run start` | Sobe o build de produção |
 | `npm run lint` / `npm run typecheck` | ESLint e verificação de tipos |
+| `npm test` | Testes unitários (Vitest) |
+| `npm run test:db` | Testes de integração contra PostgreSQL real (use um banco descartável em `DATABASE_URL`) |
 | `npm run audit:prod` | Procura dependências de produção com vulnerabilidade alta ou crítica |
 | `npm run prisma:deploy` | Aplica as migrations no banco |
 | `npm run db:seed` | Cria o primeiro administrador |
