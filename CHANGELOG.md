@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Prisma 7:** migração do Prisma 5.22 para o 7.10.1, no mesmo padrão do GovernorWeb: gerador `prisma-client` com saída em `src/generated/prisma`, conexão pelo adaptador `@prisma/adapter-pg` e configuração do CLI em `prisma.config.ts`. Overrides de `effect` e `mysql2` para fechar alertas altos do CLI. Node.js 22.12 passa a ser o mínimo.
+- **Dependências:** next 16.5.3, chart.js 4.6.3 e nodemailer 11.1.0 (PRs do Dependabot); `eslint-config-next` 16.5.3, `@types/react`, tsx e `@types/node` 22. O Dependabot deixa de propor TypeScript 7 e ESLint 10 até o `eslint-config-next` suportá-los.
 - **CI e cadeia de suprimentos:** actions fixadas por SHA, `persist-credentials: false` e permissões mínimas por job; novos jobs de Semgrep, Trivy e SBOM (CycloneDX); workflows de OSV-Scanner e OpenSSF Scorecard; `npm ci --ignore-scripts`; Dependabot com grupos e cooldown de 7 dias; CODEOWNERS e templates de PR e issue.
 - **Qualidade:** lint com `--max-warnings=0` e `no-explicit-any` como erro. Os 33 avisos herdados foram corrigidos com tipos reais (sessão tipada em `src/types/next-auth.d.ts`, `mensagemDeErro` para erros em `catch`) e os efeitos da tela de evidências passaram a descartar respostas antigas. Removido `src/lib/report-generator.ts`, que não era usado.
 - **Segurança:** a decifragem AES-256-GCM (`src/lib/cripto.ts`) passa a exigir tag de autenticação de 16 bytes e IV de 12 bytes. Antes, uma tag truncada seria aceita, o que facilita forjar valores cifrados (achado do Semgrep, `gcm-no-tag-length`). Valores já gravados continuam válidos.

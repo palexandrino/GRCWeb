@@ -1,36 +1,25 @@
 // src/lib/prisma.ts
-
-import { PrismaClient } from "@prisma/client";
-
-// ------------------------------------------------------------
-// PADRÃO SINGLETON DO PRISMA CLIENT
 //
-// Problema: O hot-reload do Next.js (em dev) re-executa os módulos
-// a cada mudança de arquivo. Sem esse padrão, cada re-execução
-// criaria uma nova instância do PrismaClient, esgotando o pool
-// de conexões do PostgreSQL rapidamente.
+// Cliente Prisma (v7) com o adaptador do driver pg.
 //
-// Solução: Armazenamos a instância no objeto global do Node.js,
-// que sobrevive ao hot-reload. Em produção, o comportamento é
-// idêntico ao de uma instância convencional (sem overhead).
-// ------------------------------------------------------------
+// Singleton: o hot-reload do Next.js re-executa os módulos em desenvolvimento;
+// guardar a instância no objeto global evita abrir um pool novo a cada mudança.
+// O pool do pg só conecta na primeira query, então importar este módulo no
+// `next build` não exige banco.
 
-// Declara o tipo no escopo global para o TypeScript não reclamar
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
+
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log:
-      // Loga queries SQL apenas em desenvolvimento — útil para debug
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+    // Queries só em desenvolvimento; em produção, apenas erros
+    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
   });
 
-// Persiste a instância no objeto global somente fora de produção
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }

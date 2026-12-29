@@ -261,7 +261,7 @@ GRCWeb/
 
 ## 🚀 Como rodar localmente
 
-**Pré-requisitos:** Node.js 20.9 ou superior e um PostgreSQL acessível.
+**Pré-requisitos:** Node.js 22.12 ou superior e um PostgreSQL acessível.
 
 ```bash
 git clone https://github.com/palexandrino/GRCWeb.git
@@ -271,6 +271,7 @@ npm install
 cp .env.example .env
 # Preencha o .env. Para gerar cada segredo: openssl rand -base64 32
 
+npx prisma generate        # gera o cliente em src/generated/prisma
 npx prisma migrate deploy
 
 # Primeiro administrador (e-mail e senha vêm do .env ou da linha de comando)
