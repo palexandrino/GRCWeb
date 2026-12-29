@@ -13,10 +13,17 @@ updates:
       dependencias-de-desenvolvimento:
         dependency-type: development
     ignore:
-      # Prisma muda de versão principal junto com o GovernorWeb (migração planejada no PR2).
+      # Prisma muda de versão principal junto com o GovernorWeb.
       - dependency-name: prisma
         update-types: ["version-update:semver-major"]
       - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/adapter-pg"
+        update-types: ["version-update:semver-major"]
+      # TypeScript e ESLint mudam de versão principal só quando o eslint-config-next suportar.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
         update-types: ["version-update:semver-major"]
       # Tipos do Node acompanham o runtime (Node 22 LTS), não a versão mais nova.
       - dependency-name: "@types/node"

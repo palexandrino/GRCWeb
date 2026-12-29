@@ -4,10 +4,13 @@
 // Nada de e-mail ou senha fixos no código: eles ficariam públicos no repositório.
 //
 //   ADMIN_EMAIL=voce@empresa.com ADMIN_NOME="Seu Nome" ADMIN_SENHA='uma-senha-longa' npx tsx prisma/seed.ts
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
 import bcrypt from "bcrypt";
 
-const prisma = new PrismaClient();
+if (!process.env.DATABASE_URL) throw new Error("Defina DATABASE_URL.");
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
