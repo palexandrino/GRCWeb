@@ -15,4 +15,5 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 | Data | Decisão | Motivo |
 | --- | --- | --- |
 | 2026-12-29 | Lint com `--max-warnings=0` e `no-explicit-any` como erro | Os 33 avisos herdados foram corrigidos com tipos reais; aviso que não quebra o CI vira dívida silenciosa. |
+| 2026-12-29 | Tag GCM fixada em 16 bytes em `src/lib/cripto.ts` | Achado bloqueante do Semgrep no primeiro CI com a regra. Corrigido no mesmo PR, com teste manual de ida e volta, recusa de tag truncada e leitura de valor legado. |
 | 2026-12-29 | Removido `src/lib/report-generator.ts` | Código morto: nenhuma tela o importava e o relatório PDF é gerado em `src/app/(painel)/controles/page.tsx`. |
