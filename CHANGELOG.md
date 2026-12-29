@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Roadmap:** papéis divididos com o [GovernorWeb](https://github.com/palexandrino/GovernorWeb). Conectores e revisões de acesso passam a ser dele; o GRCWeb recebe as métricas como evidência de controle (Fase 3). A Fase 2 passa a cobrir só o login corporativo (SSO, MFA obrigatório e desligamento).
+
 ## 0.3.0 — Aprovação e comentários em evidências (dezembro de 2026)
 
 - **Aprovação com segregação de funções:** a evidência enviada entra como *Em análise*. Um AUDITOR ou ADMIN aprova ou rejeita, e quem enviou não pode revisar o próprio envio. Só a aprovação substitui a evidência vigente e renova o prazo do controle.

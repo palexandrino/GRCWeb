@@ -335,22 +335,25 @@ O segredo não é aceito na URL. O administrador também pode disparar os alerta
 
 Planejamento das próximas versões, organizado em fases. As ideias vêm da rotina de uma área de GRC e da comparação com plataformas consolidadas do mercado (Vanta, Drata, eramba e CISO Assistant). Sugestões e contribuições são bem-vindas pelas [issues](https://github.com/palexandrino/GRCWeb/issues).
 
+> [!TIP]
+> **GRCWeb e GovernorWeb:** o [GovernorWeb](https://github.com/palexandrino/GovernorWeb) **mede** (coleta somente leitura de identidades, acessos e postura de nuvem no Microsoft 365, Azure e Google Workspace) e o GRCWeb **julga** (controles, normas, evidências, testes e riscos). Por isso os conectores e as revisões de acesso ficam no GovernorWeb, e o GRCWeb recebe as métricas dele como evidência de controle.
+
 ### ✅ Fase 1 — Evidências com contexto e aprovação (v0.3.0, entregue)
 - [x] Campo "O que este arquivo comprova?" e período de referência no envio.
 - [x] Histórico e comentários por evidência, entre quem envia e quem revisa.
 - [x] Aprovação ou rejeição com parecer, com segregação de funções (quem envia não aprova).
 - [x] Fila de revisão no painel e filtros por status com contagem.
 
-### 🔐 Fase 2 — Integração com provedores de identidade
-- [ ] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil definido pelo grupo do diretório.
-- [ ] **Conectores somente leitura** (Microsoft Graph e Google Admin SDK) para coletar contas inativas, usuários sem MFA, papéis privilegiados e contas de convidado.
-- [ ] **Campanhas de revisão de acesso:** cada gestor recebe a lista das suas contas e aprova ou revoga; o resultado vira evidência automática de controles como ISO A.5.15 e CIS 5.3.
+### 🔐 Fase 2 — Login corporativo
+- [ ] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil (USER, AUDITOR, ADMIN) definido pelo grupo do diretório.
+- [ ] **MFA obrigatório** para auditores e administradores, aceitando o MFA do provedor de identidade quando o login for por SSO.
+- [ ] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login.
 
-### 🧪 Fase 3 — Testes de controle e plano de ação
+### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
 - [ ] **Testes de controle** com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
-- [ ] **Monitoramento contínuo:** testes automáticos por conector (ex.: "100% dos administradores com MFA") que mudam o status do controle sozinhos.
 - [ ] **Achados e planos de ação (CAPA):** controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
 - [ ] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração.
+- [ ] **Monitoramento contínuo pelo GovernorWeb:** cada controle pode ser ligado a uma métrica do catálogo do GovernorWeb (ex.: "administradores sem MFA = 0"). O valor coletado vira evidência automática, e o desvio do limiar abre um achado. Revisões de acesso feitas no GovernorWeb chegam como evidência de controles como ISO A.5.18 e PCI DSS 7.2.4.
 
 ### 🤖 Fase 4 — Agente de IA para pré-avaliação
 - [ ] **Parecer preliminar da evidência:** confere se o arquivo combina com o controle (período, escopo, aprovação, completude), sugere requisitos atendidos e avisa sobre dado pessoal ou segredo exposto no arquivo.
