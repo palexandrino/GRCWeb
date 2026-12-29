@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { mensagemDeErro } from "@/lib/erro";
 
 type UsuarioLista = {
   id: string;
@@ -75,7 +76,7 @@ export default function AdminPanelPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
 
-  const eAdmin = (session?.user as any)?.role === "ADMIN";
+  const eAdmin = session?.user?.role === "ADMIN";
 
   useEffect(() => {
     if (status === "unauthenticated" || (status === "authenticated" && !eAdmin)) {
@@ -83,7 +84,7 @@ export default function AdminPanelPage() {
     } else if (status === "authenticated" && eAdmin) {
       carregarDados();
     }
-  }, [status, eAdmin]);
+  }, [status, eAdmin, router]);
 
   useEffect(() => {
     if (!erro && !sucesso) return;
@@ -171,8 +172,8 @@ export default function AdminPanelPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "Erro ao salvar SMTP.");
       setSucesso("Motor de notificações updated com sucesso!");
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setProcessando(false);
     }
@@ -194,8 +195,8 @@ export default function AdminPanelPage() {
       setNovoEmailAdicional("");
       setSucesso("E-mail adicional de cópia inserido!");
       await carregarDadosNotificacoes();
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setProcessando(false);
     }
@@ -211,8 +212,8 @@ export default function AdminPanelPage() {
       
       setSucesso("Destinatário adicional excluído.");
       await carregarDadosNotificacoes();
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setProcessando(false);
     }
@@ -233,8 +234,8 @@ export default function AdminPanelPage() {
       setSucesso(`Usuário ${email} cadastrado com sucesso!`);
       setNome(""); setEmail(""); setSenha(""); setRole("USER");
       await carregarDados();
-    } catch (err: any) { 
-      setErro(err.message); 
+    } catch (err) { 
+      setErro(mensagemDeErro(err)); 
     } finally { 
       setProcessando(false); 
     }
@@ -269,8 +270,8 @@ export default function AdminPanelPage() {
       setSucesso(`Perfil de ${modalUsuario.email} modificado com sucesso.`);
       setModalUsuario(null);
       await carregarDados();
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setProcessando(false);
     }
@@ -292,8 +293,8 @@ export default function AdminPanelPage() {
 
       setSucesso("Acesso revogado e credencial excluída.");
       await carregarDados();
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setProcessando(false);
     }
@@ -363,8 +364,8 @@ export default function AdminPanelPage() {
         if (linhasProcessadas.length === 0) throw new Error("Nenhuma linha válida encontrada para processamento.");
         setDadosPrevia(linhasProcessadas);
         setSucesso("Arquivo CSV validado e estruturado!");
-      } catch (err: any) { 
-        setErro(err.message); 
+      } catch (err) { 
+        setErro(mensagemDeErro(err)); 
         setDadosPrevia([]); 
       }
     };
@@ -394,8 +395,8 @@ export default function AdminPanelPage() {
       setSucesso(`Carga executada com sucesso! Itens e descrições integrados.`);
       setDadosPrevia([]);
       await carregarDados();
-    } catch (err: any) { 
-      setErro(err.message); 
+    } catch (err) { 
+      setErro(mensagemDeErro(err)); 
     } finally { 
       setProcessando(false); 
     }
@@ -413,7 +414,7 @@ export default function AdminPanelPage() {
       if (!res.ok) throw new Error("Erro ao atualizar branding.");
       setSucesso("Identidade corporativa atualizada!");
       await carregarDados();
-    } catch (err: any) { err.message ? setErro(err.message) : setErro("Erro inesperado."); } finally { setProcessando(false); }
+    } catch (err) { setErro(mensagemDeErro(err)); } finally { setProcessando(false); }
   }
 
   async function handleZerarSistema() {
@@ -432,7 +433,7 @@ export default function AdminPanelPage() {
       if (!res.ok) throw new Error("Erro de processamento no reset.");
       alert("Sistema limpo e uploads removidos!");
       window.location.reload();
-    } catch (err: any) { setErro(err.message); setProcessando(false); }
+    } catch (err) { setErro(mensagemDeErro(err)); setProcessando(false); }
   }
 
   // 🚀 NOVO RECURSO: Disparador de e-mail de teste via painel administrativo
@@ -452,9 +453,9 @@ export default function AdminPanelPage() {
       }
 
       setSucesso("🚀 Motor acionado! Alertas processados e enviados aos destinatários.");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Erro ao disparar teste de e-mail:", err);
-      setErro(err.message || "Erro ao conectar com o microsserviço de CRON.");
+      setErro(mensagemDeErro(err, "Erro ao conectar com o microsserviço de CRON."));
     } finally {
       setProcessando(false);
     }

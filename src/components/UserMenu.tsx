@@ -11,8 +11,8 @@ export default function UserMenu() {
   const nomeUsuario = session?.user?.name || "Usuário GRC";
   const emailUsuario = session?.user?.email || "";
   
-  // Resgata a role injetada no JWT. Forçamos o 'as any' para evitar restrições do tipo padrão
-  const roleUsuario = (session?.user as any)?.role || "USER";
+  // Role injetada no JWT (tipada em src/types/next-auth.d.ts)
+  const roleUsuario = session?.user?.role || "USER";
   
   // Condicional estrita: se for ADMIN, habilita a engrenagem
   const eAdmin = roleUsuario === "ADMIN";

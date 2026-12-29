@@ -1,0 +1,24 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Vulnerabilidades de segurança não entram aqui: use o reporte privado descrito no SECURITY.md."
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu
+      description: Descreva o problema. Não inclua evidências reais, nomes de clientes, e-mails ou tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Como reproduzir
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do GRCWeb

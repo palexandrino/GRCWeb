@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+- **CI e cadeia de suprimentos:** actions fixadas por SHA, `persist-credentials: false` e permissões mínimas por job; novos jobs de Semgrep, Trivy e SBOM (CycloneDX); workflows de OSV-Scanner e OpenSSF Scorecard; `npm ci --ignore-scripts`; Dependabot com grupos e cooldown de 7 dias; CODEOWNERS e templates de PR e issue.
+- **Qualidade:** lint com `--max-warnings=0` e `no-explicit-any` como erro. Os 33 avisos herdados foram corrigidos com tipos reais (sessão tipada em `src/types/next-auth.d.ts`, `mensagemDeErro` para erros em `catch`) e os efeitos da tela de evidências passaram a descartar respostas antigas. Removido `src/lib/report-generator.ts`, que não era usado.
+- **Segurança:** a decifragem AES-256-GCM (`src/lib/cripto.ts`) passa a exigir tag de autenticação de 16 bytes e IV de 12 bytes. Antes, uma tag truncada seria aceita, o que facilita forjar valores cifrados (achado do Semgrep, `gcm-no-tag-length`). Valores já gravados continuam válidos.
+- **Documentação:** `CLAUDE.md`, modelo de ameaças STRIDE, registro de exceções de segurança com prazo e roteiro de configuração do repositório.
 - **Roadmap:** papéis divididos com o [GovernorWeb](https://github.com/palexandrino/GovernorWeb). Conectores e revisões de acesso passam a ser dele; o GRCWeb recebe as métricas como evidência de controle (Fase 3). A Fase 2 passa a cobrir só o login corporativo (SSO, MFA obrigatório e desligamento).
 
 ## 0.3.0 — Aprovação e comentários em evidências (dezembro de 2026)

@@ -41,6 +41,14 @@ type Controle = {
   _count?: { evidencias: number };
 };
 
+// Campos da evidência usados no relatório PDF
+type EvidenciaRelatorio = {
+  controleId: string;
+  status: string;
+  nomeArquivo: string;
+  dataUpload: string;
+};
+
 type FormState = {
   nome: string;
   descricao: string;
@@ -283,7 +291,7 @@ export default function ControlesPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
 
-  const userRole = (session?.user as any)?.role || "USER";
+  const userRole = session?.user?.role || "USER";
   const eAdmin = userRole === "ADMIN";
   const eAuditor = userRole === "AUDITOR";
   const podeModificar = eAdmin || eAuditor;
@@ -430,7 +438,7 @@ export default function ControlesPage() {
 
       const resEv  = await fetch("/api/evidencias");
       const jsonEv = await resEv.json();
-      const evidencias = jsonEv.success ? jsonEv.data : [];
+      const evidencias: EvidenciaRelatorio[] = jsonEv.success ? jsonEv.data : [];
 
       const doc          = new jsPDF("p", "mm", "a4");
       const dataRelatorio = new Date().toLocaleDateString("pt-BR");
@@ -512,7 +520,7 @@ export default function ControlesPage() {
       const tableRows = controlesFiltrados.map((c) => {
         const status           = calcularStatus(c.proximaRevisao);
         const mapeamentoNormas = c.controlesRequisitos?.map((cr) => `[${cr.requisito.norma.nome}] ${cr.requisito.codigo}`).join("\n") || "N/A";
-        const arquivos         = evidencias.filter((e: any) => e.controleId === c.id && e.status === "ATIVA").map((e: any) => `${e.nomeArquivo} [${new Date(e.dataUpload).toLocaleDateString("pt-BR")}]`).join("\n") || "Nenhuma evidência";
+        const arquivos         = evidencias.filter((e) => e.controleId === c.id && e.status === "ATIVA").map((e) => `${e.nomeArquivo} [${new Date(e.dataUpload).toLocaleDateString("pt-BR")}]`).join("\n") || "Nenhuma evidência";
         return [c.nome, mapeamentoNormas, formatarData(c.proximaRevisao), status.label, arquivos];
       });
 
@@ -525,7 +533,7 @@ export default function ControlesPage() {
         columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 40 }, 2: { cellWidth: 20 }, 3: { cellWidth: 18 }, 4: { cellWidth: 67 } },
       });
 
-      const paginas = (doc as any).internal.getNumberOfPages();
+      const paginas = doc.getNumberOfPages();
       for (let i = 1; i <= paginas; i++) {
         doc.setPage(i);
         doc.setFontSize(8);

@@ -114,6 +114,15 @@ function formatarTamanho(bytes: number) {
 // ------------------------------------------------------------
 // COMPONENTE PRINCIPAL
 // ------------------------------------------------------------
+// Busca as evidências (opcionalmente de um controle). Retorna null se a API responder sem sucesso.
+async function carregarEvidencias(controleId: string): Promise<Evidencia[] | null> {
+  const params = new URLSearchParams();
+  if (controleId) params.set("controleId", controleId);
+  const res = await fetch(`/api/evidencias?${params.toString()}`);
+  const json = await res.json();
+  return json.success ? (json.data as Evidencia[]) : null;
+}
+
 export default function EvidenciasPage() {
   const { data: session } = useSession();
   const [evidencias, setEvidencias] = useState<Evidencia[]>([]);
@@ -168,11 +177,12 @@ export default function EvidenciasPage() {
   );
 
   useEffect(() => {
-    buscarDados();
-  }, []);
-
-  useEffect(() => {
-    buscarEvidencias();
+    // Recarrega a lista quando o filtro muda; "ativo" descarta respostas de filtros anteriores
+    let ativo = true;
+    carregarEvidencias(filtroControleId)
+      .then((lista) => { if (ativo && lista) setEvidencias(lista); })
+      .catch(() => { if (ativo) setErro("Erro ao filtrar evidências."); });
+    return () => { ativo = false; };
   }, [filtroControleId]);
 
   useEffect(() => {
@@ -196,30 +206,28 @@ export default function EvidenciasPage() {
     buscarComentarios(id);
   }
 
-  async function buscarDados() {
-    setCarregando(true);
-    try {
-      const [resE, resC] = await Promise.all([fetch("/api/evidencias"), fetch("/api/controles")]);
-      const [jsonE, jsonC] = await Promise.all([resE.json(), resC.json()]);
-      if (jsonE.success) {
-        setEvidencias(jsonE.data);
-        setAutoaprovacao(!!jsonE.autoaprovacao);
-      }
-      if (jsonC.success) setControles(jsonC.data);
-    } catch {
-      setErro("Erro ao carregar dados.");
-    } finally {
-      setCarregando(false);
-    }
-  }
+  // Carga inicial de evidências e controles ("carregando" já começa true)
+  useEffect(() => {
+    let ativo = true;
+    Promise.all([fetch("/api/evidencias"), fetch("/api/controles")])
+      .then(([resE, resC]) => Promise.all([resE.json(), resC.json()]))
+      .then(([jsonE, jsonC]) => {
+        if (!ativo) return;
+        if (jsonE.success) {
+          setEvidencias(jsonE.data);
+          setAutoaprovacao(!!jsonE.autoaprovacao);
+        }
+        if (jsonC.success) setControles(jsonC.data);
+      })
+      .catch(() => { if (ativo) setErro("Erro ao carregar dados."); })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, []);
 
   async function buscarEvidencias() {
     try {
-      const params = new URLSearchParams();
-      if (filtroControleId) params.set("controleId", filtroControleId);
-      const res = await fetch(`/api/evidencias?${params.toString()}`);
-      const json = await res.json();
-      if (json.success) setEvidencias(json.data);
+      const lista = await carregarEvidencias(filtroControleId);
+      if (lista) setEvidencias(lista);
     } catch {
       setErro("Erro ao filtrar evidências.");
     }

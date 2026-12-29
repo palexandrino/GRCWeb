@@ -33,7 +33,7 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Navegador | CSP com nonce por requisição, `frame-ancestors 'none'`, HSTS, `nosniff`, Referrer-Policy e Permissions-Policy | `src/proxy.ts`, `next.config.ts` |
 | Erros e logs | Mensagens genéricas para o cliente; detalhe só no log do servidor, sem senha ou token | `src/lib/sessao.ts` |
 | Auditoria | Trilha com usuário, ação, IP e data para autenticação e todas as operações de escrita | tabela `LogAtividade` |
-| Cadeia de suprimentos | CI com lint, typecheck, build, `npm audit` (SCA), CodeQL (SAST) e gitleaks (segredos); Dependabot semanal | `.github/` |
+| Cadeia de suprimentos | CI com lint sem avisos, typecheck e build; `npm audit` e OSV-Scanner (SCA); CodeQL e Semgrep (SAST); gitleaks (segredos); Trivy; SBOM CycloneDX; OpenSSF Scorecard. Actions fixadas por SHA, `npm ci --ignore-scripts` e Dependabot com cooldown de 7 dias | `.github/` |
 
 ## Matriz de permissões
 
@@ -50,6 +50,8 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
 
 ## Riscos residuais conhecidos
+
+Pendências com prazo de correção ficam em [docs/security-exceptions.md](docs/security-exceptions.md); o modelo de ameaças, em [docs/threat-model.md](docs/threat-model.md).
 
 - **Autoaprovação opcional:** `EVIDENCIA_AUTOAPROVACAO=true` permite que um ADMIN aprove o próprio envio, para equipes de uma pessoa só. Isso enfraquece a segregação de funções; cada uso fica registrado no log como `AUTOAPROVACAO_EVIDENCIA`.
 - **Limite de tentativas em memória:** vale por instância e zera quando o processo reinicia. Com várias instâncias, troque por um armazenamento compartilhado (Redis).

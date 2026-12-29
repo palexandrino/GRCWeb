@@ -41,7 +41,7 @@ export default function RequisitosPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
 
-  const eAdmin = (session?.user as any)?.role === "ADMIN";
+  const eAdmin = session?.user?.role === "ADMIN";
 
   useEffect(() => {
     buscarNormas();

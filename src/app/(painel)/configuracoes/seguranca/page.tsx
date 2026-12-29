@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
+import { mensagemDeErro } from "@/lib/erro";
 
 export default function SegurancaPage() {
   const [senhaAtual, setSenhaAtual] = useState("");
@@ -92,8 +93,8 @@ export default function SegurancaPage() {
       setSenhaAtual("");
       setNovaSenha("");
       setConfirmarSenha("");
-    } catch (err: any) {
-      setErro(err.message || "Erro de conexão com o servidor.");
+    } catch (err) {
+      setErro(mensagemDeErro(err, "Erro de conexão com o servidor."));
     } finally {
       setCarregando(false);
     }
@@ -117,8 +118,8 @@ export default function SegurancaPage() {
       setMfaQrCode(json.qrCode);
       setMfaSecretText(json.secret);
       setSucesso("Segredo gerado! Abra o aplicativo autenticador no celular para escanear.");
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setCarregando(false);
     }
@@ -159,8 +160,8 @@ export default function SegurancaPage() {
       if (modo === "ATIVAR" && json.codigosBackup) {
         setCodigosBackupGerados(json.codigosBackup);
       }
-    } catch (err: any) {
-      setErro(err.message);
+    } catch (err) {
+      setErro(mensagemDeErro(err));
     } finally {
       setCarregando(false);
     }
