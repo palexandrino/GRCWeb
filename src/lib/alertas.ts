@@ -2,10 +2,9 @@
 //
 // Motor de alertas por e-mail de controles vencidos ou próximos do vencimento.
 // Usado pelo cron (com CRON_SECRET) e pelo disparo manual do painel admin (com sessão ADMIN).
-import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
-import { decifrar } from "./cripto";
 import { escaparHtml } from "./html";
+import { obterMensageiro } from "./email";
 
 export type ResultadoAlertas = { mensagem: string; controlesAvaliados: number; mensagensDespachadas: number };
 
@@ -46,8 +45,8 @@ function corpoEmail(nome: string, descricao: string | null, prazo: Date, diasRes
 }
 
 export async function dispararAlertas(): Promise<ResultadoAlertas> {
-  const config = await prisma.configNotificacao.findUnique({ where: { id: "global_notification" } });
-  if (!config || !config.notificacaoAtiva || !config.smtpServidor || !config.smtpUsuario) {
+  const mensageiro = await obterMensageiro();
+  if (!mensageiro) {
     return { mensagem: "O envio de e-mails está desativado ou não configurado.", controlesAvaliados: 0, mensagensDespachadas: 0 };
   }
 
@@ -63,13 +62,6 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
 
   const adicionais = (await prisma.destinatarioAdicional.findMany({ select: { email: true } })).map((a) => a.email.trim().toLowerCase());
 
-  const transportador = nodemailer.createTransport({
-    host: config.smtpServidor,
-    port: config.smtpPorta,
-    secure: config.smtpPorta === 465,
-    requireTLS: config.smtpPorta !== 465, // nunca envia a senha sem TLS
-    auth: { user: config.smtpUsuario, pass: decifrar(config.smtpSenha) ?? "" },
-  });
 
   let enviados = 0;
   for (const controle of controles) {
@@ -82,13 +74,10 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
     const { assunto, html } = corpoEmail(controle.nome, controle.descricao, prazo, diasRestantes);
 
     try {
-      await transportador.sendMail({
-        from: { name: process.env.NEXT_PUBLIC_APP_NAME || "Sistema GRC", address: config.smtpUsuario },
-        to: destino,
-        bcc: adicionais.length ? adicionais : undefined,
-        subject: assunto,
-        html,
-      });
+      // Um envio por destinatário: os adicionais não veem os endereços uns dos outros
+      for (const para of [destino, ...adicionais.filter((e) => e !== destino)]) {
+        await mensageiro.enviar(para, assunto, html);
+      }
       enviados++;
     } catch (erro) {
       console.error(`[alertas] falha ao enviar o alerta do controle ${controle.id}:`, erro instanceof Error ? erro.message : erro);

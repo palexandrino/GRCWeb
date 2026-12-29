@@ -12,6 +12,8 @@ import { consumir, zerar, LIMITES } from "./rate-limit";
 import { obterIp } from "./ip";
 import { verificarTotp } from "./totp";
 import { decifrar, hashSha256 } from "./cripto";
+import { avaliarPerfilSso, lerConfigSso, provedoresSso } from "./sso";
+import { provisionarUsuarioSso } from "./sso-provisionar";
 
 // Hash fixo usado quando o e-mail não existe, para o tempo de resposta não revelar contas válidas.
 const HASH_FICTICIO = "$2b$12$3qKSLjq9.6DQ/3qeLZdOFuGWOcUNahERzrusl9dG7iT.2AsPTgrmq";
@@ -21,6 +23,7 @@ export const ERRO_CREDENCIAIS = "CREDENCIAIS_INVALIDAS";
 export const ERRO_MFA_REQUERIDO = "MFA_REQUERIDO";
 export const ERRO_MFA_INVALIDO = "MFA_INVALIDO";
 export const ERRO_BLOQUEADO = "MUITAS_TENTATIVAS";
+export const ERRO_USE_SSO = "USE_SSO";
 
 const SESSAO_HORAS = 8;
 
@@ -63,6 +66,12 @@ export const authOptions: AuthOptions = {
           throw new Error(ERRO_CREDENCIAIS);
         }
 
+        // Conta vinculada ao Entra ID ou ao Google: só entra pelo provedor (o desligamento no diretório vale)
+        if (usuario.origem !== "LOCAL") {
+          await registrar("LOGIN_SSO_EXIGIDO", `Tentativa de login por senha em conta ${usuario.origem}.`, ip, usuario.id);
+          throw new Error(ERRO_USE_SSO);
+        }
+
         if (usuario.mfaAtivo) {
           if (!codigo) throw new Error(ERRO_MFA_REQUERIDO);
 
@@ -103,10 +112,40 @@ export const authOptions: AuthOptions = {
         return { id: usuario.id, name: usuario.nome, email: usuario.email, role: usuario.role, mfa: usuario.mfaAtivo };
       },
     }),
+    ...provedoresSso(),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
-      if (user) {
+    // Login SSO: valida o token de ID (tenant, domínio, grupo de acesso) e cria ou atualiza a conta
+    async signIn({ account, profile }) {
+      if (!account || account.provider === "credentials") return true;
+      const claims = (profile ?? {}) as Record<string, unknown>;
+      const perfil = avaliarPerfilSso(account.provider, claims, lerConfigSso());
+      if (!perfil.ok) {
+        await registrar("SSO_NEGADO", `${account.provider}: ${perfil.motivo}`, "sso");
+        return false;
+      }
+      const provisao = await provisionarUsuarioSso(perfil, "sso");
+      if (!provisao.ok) {
+        await registrar("SSO_NEGADO", `${account.provider}: ${provisao.motivo}`, "sso");
+        return false;
+      }
+      return true;
+    },
+    async jwt({ token, user, account, profile, trigger }) {
+      if (account && account.provider !== "credentials") {
+        // O id do token passa a ser o do GRCWeb, não o do provedor
+        const perfil = avaliarPerfilSso(account.provider, (profile ?? {}) as Record<string, unknown>, lerConfigSso());
+        const origem = perfil.ok ? perfil.origem : undefined;
+        const usuario = origem
+          ? await prisma.usuario.findUnique({ where: { origem_idExterno: { origem, idExterno: account.providerAccountId } } })
+          : null;
+        if (!usuario || !perfil.ok) throw new Error("Conta SSO não encontrada.");
+        token.id = usuario.id;
+        token.sub = usuario.id;
+        token.role = usuario.role;
+        token.mfaIdp = perfil.mfaDoProvedor;
+        token.mfa = usuario.mfaAtivo || perfil.mfaDoProvedor;
+      } else if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role;
         token.mfa = (user as { mfa?: boolean }).mfa === true;
@@ -114,7 +153,7 @@ export const authOptions: AuthOptions = {
       // Depois de ativar o MFA, a tela chama update(): o estado é relido do banco, nunca do navegador
       if (trigger === "update" && token.id) {
         const atual = await prisma.usuario.findUnique({ where: { id: token.id as string }, select: { mfaAtivo: true } });
-        token.mfa = atual?.mfaAtivo === true;
+        token.mfa = atual?.mfaAtivo === true || token.mfaIdp === true;
       }
       return token;
     },

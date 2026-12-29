@@ -40,7 +40,8 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 💬 **Contexto e conversa por evidência** | Quem envia explica o que o arquivo comprova e o período coberto. Remetente e revisor conversam num histórico que guarda também as decisões. |
 | 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
-| 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. |
+| 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
+| 🏢 **Login corporativo (SSO)** | Microsoft Entra ID e Google Workspace via OIDC, com perfil pelo grupo do diretório, MFA do provedor aceito e desligamento refletido no acesso. |
 | 🔐 **MFA obrigatório** | TOTP compatível com Google Authenticator e Microsoft Authenticator, obrigatório para todos os perfis, com 8 códigos de recuperação de uso único. |
 | 🔗 **Trilha à prova de adulteração** | Log de auditoria só de inclusão, com hash SHA-256 encadeado e verificação de integridade no painel. |
 | 🧾 **Trilha de auditoria** | Logins, falhas de autenticação, alterações de cadastro, acessos a evidências e operações administrativas, com usuário, IP e data. |
@@ -196,6 +197,7 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | Camada | Controles |
 | --- | --- |
 | **Autenticação** | bcrypt, MFA TOTP obrigatório com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP |
+| **Login corporativo** | OIDC com Entra ID (tenant fixo, perfil pelo grupo) e Google Workspace (e-mail verificado e domínio permitido). Conta SSO não entra por senha |
 | **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
 | **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão |
 | **Integridade** | Segregação de funções na aprovação de evidências, revisão condicional contra decisões simultâneas e histórico de comentários que a aplicação não edita nem apaga |
@@ -231,7 +233,7 @@ Encontrou uma vulnerabilidade? Siga as orientações de reporte no [SECURITY.md]
 | Camada | Tecnologia |
 | --- | --- |
 | Front-end e API | [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript |
-| Autenticação | [NextAuth.js 4](https://next-auth.js.org/) (credenciais + MFA), [otplib](https://github.com/yeojz/otplib) |
+| Autenticação | [NextAuth.js 4](https://next-auth.js.org/) (credenciais + MFA, Entra ID e Google), [otplib](https://github.com/yeojz/otplib) |
 | Banco de dados | [PostgreSQL](https://www.postgresql.org/) com [Prisma ORM](https://www.prisma.io/) |
 | Validação | [Zod](https://zod.dev/) |
 | Interface | Tailwind CSS, Chart.js |
@@ -288,13 +290,12 @@ Acesse http://localhost:3000. No primeiro login, o GRCWeb abre **Configurações
 **Com Docker:**
 
 ```bash
-docker build -t grcweb .
-docker build --target migracao -t grcweb-migracao .
-docker run --rm --env-file .env grcweb-migracao          # aplica as migrations
-docker run -d -p 3000:3000 --env-file .env -v grcweb-evidencias:/app/storage grcweb
+cp .env.example .env        # preencha os segredos e POSTGRES_PASSWORD
+docker compose up -d --build
+docker compose run --rm migracao node_modules/.bin/tsx prisma/seed.ts   # primeiro administrador
 ```
 
-A imagem roda com usuário sem privilégio e guarda as evidências no volume `/app/storage`.
+O `compose.yaml` sobe o PostgreSQL, aplica as migrations e só então inicia a aplicação, com usuário sem privilégio, sistema de arquivos somente leitura e as evidências no volume `/app/storage`. O banco não fica exposto fora do Docker.
 
 <details>
 <summary><b>Variáveis de ambiente</b></summary>
@@ -312,6 +313,8 @@ A imagem roda com usuário sem privilégio e guarda as evidências no volume `/a
 | `UPLOAD_DIR` | | Pasta das evidências (padrão `./storage/uploads`) |
 | `NEXT_PUBLIC_APP_NAME` | | Nome exibido no autenticador e nos e-mails |
 | `ADMIN_EMAIL`, `ADMIN_NOME`, `ADMIN_SENHA` | | Usadas só pelo seed do primeiro administrador |
+| `POSTGRES_PASSWORD` | | Senha do PostgreSQL do `docker compose` |
+| `AZURE_AD_*`, `GOOGLE_*`, `SSO_*` | | Login corporativo (opcional). Roteiro em [docs/sso.md](docs/sso.md) |
 
 O modelo completo, com comentários, está em [`.env.example`](.env.example).
 
@@ -363,11 +366,11 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] Aprovação ou rejeição com parecer, com segregação de funções (quem envia não aprova).
 - [x] Fila de revisão no painel e filtros por status com contagem.
 
-### 🔐 Fase 2 — Login corporativo
-- [ ] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil (USER, AUDITOR, ADMIN) definido pelo grupo do diretório.
+### ✅ Fase 2 — Login corporativo (v0.4.0 e v0.5.0, entregue)
+- [x] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil (USER, AUDITOR, ADMIN) definido pelo grupo do diretório (v0.5.0).
 - [x] **MFA obrigatório** para todos os perfis (v0.4.0).
-- [ ] Aceitar o MFA do provedor de identidade quando o login for por SSO.
-- [ ] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login.
+- [x] Aceitar o MFA do provedor de identidade quando o login for por SSO (v0.5.0).
+- [x] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login (v0.5.0).
 
 ### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
 - [ ] **Testes de controle** com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
@@ -401,7 +404,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **Armazenamento no Azure Blob ou S3** com varredura antivírus no upload (a interface já existe em `src/lib/storage.ts`).
 
 ### 🧱 Arquitetura e qualidade
-- [ ] **Docker Compose** com aplicação e PostgreSQL para subir tudo com um comando.
+- [x] **Docker Compose** com aplicação e PostgreSQL para subir tudo com um comando (v0.5.0).
 - [x] **Testes automatizados:** Vitest para `src/lib` e testes de integração contra PostgreSQL real (v0.4.0).
 - [x] **Imagem Docker** com usuário sem privilégio, varrida pelo Trivy no CI (v0.4.0).
 - [x] **Trilha de auditoria encadeada por hash**, com verificação de integridade (v0.4.0).
@@ -412,12 +415,12 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.
 
 ### 🎨 Experiência de uso
-- [ ] Telas que escondem o que o perfil não pode fazer (já feito em normas, requisitos e controles; falta revisar as demais).
-- [ ] Modais e notificações no lugar de `confirm()`, `prompt()` e `alert()`.
-- [ ] Paginação e busca nas listas.
+- [x] Telas que escondem o que o perfil não pode fazer (v0.5.0).
+- [x] Modais e notificações no lugar de `confirm()`, `prompt()` e `alert()` (v0.5.0).
+- [x] Paginação e busca nas listas de controles, requisitos, evidências e logs (v0.5.0).
 - [ ] Linha do tempo de cada controle, com todas as evidências e decisões.
 - [ ] Pré-visualização do arquivo dentro do painel da evidência.
-- [ ] Notificação por e-mail ao remetente quando a evidência for aprovada ou rejeitada.
+- [x] Notificação por e-mail ao remetente quando a evidência for aprovada ou rejeitada (v0.5.0).
 - [ ] Relatório de erros da importação linha a linha, com planilha para download.
 - [ ] Tema claro e escuro, e versão responsiva para celular.
 

@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useDialogo } from "@/components/Dialogo";
 
 // ------------------------------------------------------------
 // TIPOS
@@ -23,6 +24,7 @@ const FORM_VAZIO: FormState = { nome: "", descricao: "" };
 // ------------------------------------------------------------
 export default function NormasPage() {
   const { data: session } = useSession();
+  const { confirmar } = useDialogo();
   const [normas, setNormas] = useState<Norma[]>([]);
   const [form, setForm] = useState<FormState>(FORM_VAZIO);
   const [editando, setEditando] = useState<Norma | null>(null);
@@ -103,7 +105,7 @@ export default function NormasPage() {
 
   async function handleExcluir(norma: Norma) {
     if (!eAdmin) return;
-    if (!confirm(`Excluir "${norma.nome}"? Esta ação removerá todos os Requisitos vinculados.`)) return;
+    if (!(await confirmar({ titulo: `Excluir "${norma.nome}"?`, mensagem: "Todos os requisitos desta norma também serão removidos.", textoConfirmar: "Excluir", perigo: true }))) return;
 
     setExcluindoId(norma.id);
     try {

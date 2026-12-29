@@ -20,10 +20,10 @@ Divisão de papéis: o **GovernorWeb mede** (coleta somente leitura de identidad
 | Camada | Escolha |
 | --- | --- |
 | Web | Next.js 16 (App Router), React 19, TypeScript strict, Tailwind 4 |
-| Autenticação | NextAuth v4 (credenciais com bcrypt) + TOTP (otplib) e códigos de recuperação |
+| Autenticação | NextAuth v4: credenciais com bcrypt + TOTP (otplib) e códigos de recuperação; SSO OIDC com Entra ID e Google (`src/lib/sso.ts`, `docs/sso.md`) |
 | Banco | PostgreSQL, Prisma 7 (gerador `prisma-client` em `src/generated/prisma`, adaptador `@prisma/adapter-pg`, configuração em `prisma.config.ts`). O salto para o Prisma 8 é feito junto com o GovernorWeb |
 | Relatórios | jsPDF + jspdf-autotable, Chart.js |
-| E-mail | nodemailer (alertas de vencimento via rota de cron) |
+| E-mail | nodemailer via `src/lib/email.ts` (alertas de vencimento e aviso de revisão de evidência) |
 | Testes | Vitest: `npm test` (unitários) e `npm run test:db` (PostgreSQL real, banco descartável) |
 | CI | GitHub Actions: lint, typecheck, build, npm audit, Semgrep, gitleaks, Trivy, SBOM, CodeQL, OSV-Scanner e Scorecard; Dependabot com cooldown |
 
@@ -34,6 +34,7 @@ Ver `docs/security-exceptions.md` (E5 e E6) e `docs/threat-model.md`.
 ## Como trabalhar neste repositório
 
 - Blocos pequenos e incrementais. Antes de cada bloco, dizer o que vai fazer e quais arquivos vai tocar; depois, o que mudou e como testar.
+- Telas: confirmação e avisos pelo `useDialogo()` (`src/components/Dialogo.tsx`), nunca `confirm()`/`alert()`; listas com `usePaginacao` (`src/components/Paginacao.tsx`).
 - Toda regra de acesso nova ganha teste em `src/test/*.db.test.ts` (sessão simulada com `vi.mock("next-auth/jwt")`), inclusive o caso negativo.
 - Sempre incluir os comandos necessários (npm, Prisma). Depois de mudar o schema: `npx prisma migrate dev` e `npx prisma generate`.
 - Código modular e tipado, com comentários em português onde a lógica não for óbvia.

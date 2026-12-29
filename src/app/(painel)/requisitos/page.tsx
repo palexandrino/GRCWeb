@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useDialogo } from "@/components/Dialogo";
+import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
 
 type Norma = {
   id: string;
@@ -28,11 +30,14 @@ const FORM_VAZIO: FormState = { normaId: "", codigo: "", descricao: "" };
 
 export default function RequisitosPage() {
   const { data: session } = useSession();
+  const { confirmar } = useDialogo();
+
   const [requisitos, setRequisitos] = useState<Requisito[]>([]);
   const [normas, setNormas] = useState<Norma[]>([]);
   const [form, setForm] = useState<FormState>(FORM_VAZIO);
   const [editando, setEditando] = useState<Requisito | null>(null);
   const [filtroNormaId, setFiltroNormaId] = useState<string>("");
+  const listaRequisitos = usePaginacao(requisitos, (r) => [r.codigo, r.descricao, r.norma?.nome]);
 
   const [carregando, setCarregando] = useState(true);
   const [carregandoNormas, setCarregandoNormas] = useState(true);
@@ -122,7 +127,7 @@ export default function RequisitosPage() {
 
   async function handleExcluir(req: Requisito) {
     if (!eAdmin) return;
-    if (!confirm(`Excluir o requisito "${req.codigo}"?\nEsta ação removerá todos os vínculos com Controles.`)) return;
+    if (!(await confirmar({ titulo: `Excluir o requisito ${req.codigo}?`, mensagem: "Os vínculos com controles também serão removidos.", textoConfirmar: "Excluir", perigo: true }))) return;
 
     setExcluindoId(req.id);
     try {
@@ -296,6 +301,7 @@ export default function RequisitosPage() {
             </p>
           </div>
 
+          <CampoBusca valor={listaRequisitos.termo} aoMudar={listaRequisitos.setTermo} placeholder="Buscar código ou descrição" />
           {/* Filtro por Norma */}
           <div className="relative sm:w-64">
             <select
@@ -343,7 +349,7 @@ export default function RequisitosPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {requisitos.map((req) => (
+                {listaRequisitos.itensDaPagina.map((req) => (
                   <tr key={req.id} className="hover:bg-slate-800/30 transition-colors">
 
                     {/* Código */}
@@ -404,6 +410,7 @@ export default function RequisitosPage() {
                 ))}
               </tbody>
             </table>
+            <Paginacao pagina={listaRequisitos.pagina} totalPaginas={listaRequisitos.totalPaginas} aoMudar={listaRequisitos.setPagina} />
           </div>
         )}
       </section>

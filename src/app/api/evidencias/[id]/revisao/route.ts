@@ -13,6 +13,7 @@ import { exigirSessao, GESTAO, erroInterno, erroValidacao, lerJson } from "@/lib
 import { idSchema, revisaoEvidenciaSchema, primeiraMensagem } from "@/lib/validacao";
 import { permitirAutoaprovacao } from "@/lib/env";
 import { obterIp } from "@/lib/ip";
+import { notificarRevisao } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,24 @@ export async function POST(req: NextRequest, { params }: Contexto) {
 
       return { status: novoStatus, proximaRevisao: novaRevisao };
     });
+
+    // Avisa quem enviou (sem esperar o SMTP; falha de e-mail não desfaz a revisão)
+    if (!propria && evidencia.enviadoPorId) {
+      void prisma.usuario
+        .findUnique({ where: { id: evidencia.enviadoPorId }, select: { email: true } })
+        .then((remetente) =>
+          remetente
+            ? notificarRevisao(remetente.email, {
+                decisao,
+                nomeArquivo: evidencia.nomeArquivo,
+                nomeControle: evidencia.controle.nome,
+                parecer: parecer || null,
+                nomeRevisor: sessao.usuario.nome,
+              })
+            : false
+        )
+        .catch(() => false);
+    }
 
     return NextResponse.json({ success: true, data: resultado });
   } catch (erro) {

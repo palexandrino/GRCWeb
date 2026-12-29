@@ -27,7 +27,11 @@ export async function POST(req: NextRequest) {
   if (!validacao.success) return erroValidacao(primeiraMensagem(validacao.error));
 
   try {
-    const usuario = await prisma.usuario.findUnique({ where: { id: sessao.usuario.id }, select: { senha: true } });
+    const usuario = await prisma.usuario.findUnique({ where: { id: sessao.usuario.id }, select: { senha: true, origem: true } });
+    // Conta do login corporativo não tem senha no GRCWeb: a senha é a do provedor
+    if (usuario && usuario.origem !== "LOCAL") {
+      return erroValidacao("Esta conta usa o login corporativo. Troque a senha no provedor de identidade.");
+    }
     if (!usuario || !(await bcrypt.compare(validacao.data.senhaAtual, usuario.senha))) {
       return erroValidacao("A senha atual informada está incorreta.");
     }

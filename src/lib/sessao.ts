@@ -46,7 +46,9 @@ export async function exigirSessao(req: NextRequest, papeis: Papel[] = LEITURA, 
     return { ok: false, resposta: NextResponse.json({ success: false, message: "Sessão expirada. Entre novamente." }, { status: 401 }) };
   }
 
-  if (!usuario.mfaAtivo && !opcoes.permitirSemMfa) {
+  // Login SSO com MFA do provedor (Entra) cumpre o requisito; o token é assinado pelo servidor
+  const mfaDoProvedor = token.mfaIdp === true;
+  if (!usuario.mfaAtivo && !mfaDoProvedor && !opcoes.permitirSemMfa) {
     return {
       ok: false,
       resposta: NextResponse.json(

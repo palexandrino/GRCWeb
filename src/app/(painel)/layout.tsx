@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import UserMenu from "@/components/UserMenu";
+import { DialogoProvider } from "@/components/Dialogo";
 
 // Mapeamento centralizado de títulos de aba por rota do painel
 const TITULOS_ROTAS: Record<string, string> = {
@@ -68,6 +69,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }, [pathname]); // Sincroniza suavemente ao mudar de rota
 
   return (
+    <DialogoProvider>
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col">
       {/* ── HEADER GLOBAL ── */}
       <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur-sm sticky top-0 z-50 w-full">
@@ -111,5 +113,6 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         {children}
       </div>
     </div>
+    </DialogoProvider>
   );
 }

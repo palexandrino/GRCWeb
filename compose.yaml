@@ -1,0 +1,63 @@
+# GRCWeb com PostgreSQL em um comando (avaliação e desenvolvimento local).
+#
+#   cp .env.example .env      # preencha NEXTAUTH_SECRET, APP_ENCRYPTION_KEY, CRON_SECRET e POSTGRES_PASSWORD
+#   docker compose up -d --build
+#   docker compose run --rm migracao node_modules/.bin/tsx prisma/seed.ts   # primeiro administrador (ADMIN_* no .env)
+#
+# Acesse http://localhost:3000. Em produção, use um PostgreSQL gerenciado com TLS e backup.
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: grcweb
+      POSTGRES_USER: grcweb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - grcweb-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grcweb -d grcweb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sem porta publicada: o banco só é acessível pelos outros serviços
+
+  migracao:
+    build:
+      context: .
+      target: migracao
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://grcweb:${POSTGRES_PASSWORD}@db:5432/grcweb
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://grcweb:${POSTGRES_PASSWORD}@db:5432/grcweb
+      UPLOAD_DIR: /app/storage/uploads
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grcweb-evidencias:/app/storage
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    depends_on:
+      migracao:
+        condition: service_completed_successfully
+
+volumes:
+  grcweb-banco:
+  grcweb-evidencias:

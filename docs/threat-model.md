@@ -20,6 +20,7 @@ Análise STRIDE das fronteiras de confiança do GRCWeb. Atualize este arquivo se
 4. Agendador externo → rota de cron
 5. Aplicação → servidor SMTP
 6. Repositório e CI → pacote publicado (cadeia de suprimentos)
+7. Provedor de identidade (Entra ID, Google) → callback do login corporativo
 
 ## Análise STRIDE
 
@@ -39,3 +40,7 @@ Análise STRIDE das fronteiras de confiança do GRCWeb. Atualize este arquivo se
 | T12 | 5 | Senha do SMTP vazada ou e-mail sem TLS | Information disclosure | Senha cifrada com AES-256-GCM e nunca devolvida ao navegador; envio exige TLS | Implementado |
 | T13 | todas | Segredo, senha ou token em log ou mensagem de erro | Information disclosure | Mensagens genéricas ao cliente; detalhe só no log do servidor, sem segredo | Implementado |
 | T14 | 6 | Dependência ou action comprometida | Tampering | Actions fixadas por SHA, `npm ci --ignore-scripts`, cooldown de 7 dias no Dependabot, npm audit, OSV, Trivy, Semgrep, CodeQL, gitleaks e SBOM | Implementado |
+| T15 | 7 | Conta de outro tenant ou de domínio não autorizado entra pelo SSO | Spoofing | Entra: `tid` precisa ser o tenant configurado (`common`/`organizations` recusados) e grupo de acesso opcional. Google: `email_verified` e `hd` do Workspace permitido. PKCE, state e nonce no fluxo OIDC | Implementado e testado |
+| T16 | 7 | Tomada de conta local por vínculo automático de e-mail | Spoofing / Elevation | Vínculo só com identidade validada (tenant fixo ou e-mail verificado do domínio); conta já ligada a um provedor não é ligada a outro; após o vínculo, o login por senha é recusado e as sessões antigas encerradas | Implementado e testado |
+| T17 | 7 | Perfil elevado mantido depois de sair do grupo no diretório | Elevation | Perfil relido dos grupos a cada login; mudança encerra as sessões (`credenciaisAlteradasEm`); sessão dura no máximo 8 horas | Implementado e testado |
+

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Login corporativo e acabamento (dezembro de 2026)
+
+- **Login corporativo (SSO):** Microsoft Entra ID e Google Workspace via OIDC. No Entra, só o tenant configurado entra, o perfil vem dos grupos do diretório a cada login (mudança de perfil encerra as sessões antigas) e um grupo de acesso pode restringir quem entra. No Google, só e-mail verificado e domínio do Workspace permitido. Conta local com o mesmo e-mail é vinculada no primeiro login e deixa de entrar por senha. Roteiro de configuração em `docs/sso.md`.
+- **MFA do provedor:** login pelo Entra com `mfa` no claim `amr` (ou com acesso condicional declarado em `SSO_ENTRA_MFA_GARANTIDO`) cumpre o MFA obrigatório; nos demais casos vale o TOTP do GRCWeb.
+- **Experiência de uso:** modais de confirmação e avisos no lugar de `confirm()`, `prompt()` e `alert()` (o "apagar tudo" exige digitar o próprio e-mail); busca sem acento e paginação nas listas de controles, requisitos, evidências e logs; e-mail ao remetente quando a evidência é aprovada ou rejeitada; selo de conta SSO na lista de usuários.
+- **Docker Compose:** aplicação, migração e PostgreSQL em um comando, com sistema de arquivos somente leitura, sem capacidades extras e banco sem porta exposta. A imagem de migração também roda o seed do primeiro administrador.
+
 ## 0.4.0 — Segurança e qualidade alinhadas ao GovernorWeb (dezembro de 2026)
 
 - **MFA obrigatório para todos os perfis:** sem segundo fator ativo, o painel só abre a tela de ativação e as APIs respondem 403 (`MFA_OBRIGATORIO`). O usuário não desativa o próprio MFA; para trocar de aparelho, o administrador redefine. Sessões antigas são atualizadas a partir do banco, sem novo login.

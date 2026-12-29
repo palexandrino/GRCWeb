@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const usuarios = await prisma.usuario.findMany({
-      select: { id: true, nome: true, email: true, role: true, mfaAtivo: true, criadoEm: true },
+      select: { id: true, nome: true, email: true, role: true, mfaAtivo: true, origem: true, criadoEm: true },
       orderBy: { nome: "asc" },
     });
     return NextResponse.json({ success: true, data: usuarios });
