@@ -204,6 +204,13 @@ model LogAtividade {
   detalhes  String   // Detalhamento textual da operação realizada
   ip        String?
   criadoEm  DateTime @default(now())
+
+  // Cadeia de hash (preenchida pelo trigger log_atividade_encadear; ver a migração 20261229120000).
+  // A tabela é append-only: UPDATE e DELETE são recusados pelo banco.
+  seq          Int     @unique @default(dbgenerated("0"))
+  ator         String? // Autor original; não muda se o usuário for excluído
+  hashAnterior String  @default(dbgenerated("''"))
+  hash         String  @default(dbgenerated("''"))
 }
 
 // ============================================================

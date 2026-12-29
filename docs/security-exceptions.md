@@ -4,15 +4,16 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | ID | Data | Achado | Severidade | Justificativa | Mitigação até a correção | Prazo |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 2026-12-29 | MFA opcional (`mfaAtivo` começa falso) | Média | A ativação obrigatória muda o fluxo de login e precisa de teste | Limite de tentativas no login; administradores devem ativar o MFA em Configurações > Segurança | PR4 (v0.4.0) |
-| E2 | 2026-12-29 | Trilha de auditoria mutável e sem hash encadeado | Média | Exige migração de banco e trigger, junto com a troca do Prisma | Exportar os logs para destino só de escrita (SIEM ou armazenamento imutável), como já diz o SECURITY.md | PR4 (v0.4.0) |
-| E4 | 2026-12-29 | Rotas de escrita sem checagem explícita de origem (CSRF) | Baixa | Cookie SameSite=Lax e corpo JSON já barram o cenário comum | Sem formulários HTML de escrita fora do NextAuth, que tem token CSRF próprio | PR4 (v0.4.0) |
+| E6 | 2026-12-29 | Cadeia de auditoria sem âncora externa: a role dona do banco poderia reescrever a tabela e recalcular os hashes | Baixa | A âncora depende de armazenamento imutável fora do banco | O painel mostra o último hash para registro manual; a aplicação não usa a role dona em produção | Sem data |
 | E5 | 2026-12-29 | Limite de tentativas em memória (vale por instância) | Baixa | Implantação de referência com uma instância | Troca para armazenamento compartilhado antes de escalar horizontalmente | Sem data |
 
 ## Decisões registradas
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 2026-12-29 | Exceção E1 encerrada: MFA obrigatório para todos os perfis | Sem MFA ativo, o proxy só abre a tela de ativação e `exigirSessao` devolve 403 (`MFA_OBRIGATORIO`). O usuário não desativa o próprio MFA; o administrador redefine. Coberto por testes de banco. |
+| 2026-12-29 | Exceção E2 encerrada: trilha append-only com hash encadeado | Triggers recusam UPDATE, DELETE e TRUNCATE (exceto desvincular usuário excluído, com o autor preservado em `ator`); `log_atividade_verificar()` aponta a primeira linha alterada. Testado inclusive com adulteração por superusuário. Âncora externa: E6. |
+| 2026-12-29 | Exceção E4 encerrada: checagem de origem nas rotas de escrita | `Origin` precisa ser a própria aplicação e `Sec-Fetch-Site`, quando enviado, `same-origin`. NextAuth (token CSRF próprio) e cron (segredo no cabeçalho) ficam isentos. |
 | 2026-12-29 | Exceção E3 encerrada: testes automatizados | Vitest com testes unitários (cripto, validação, TOTP, rate limit, escape de HTML) e de integração contra PostgreSQL real no CI (segregação de funções, revisões simultâneas, autoaprovação, revogação de sessão e papéis). Teste de mutação manual: remover a checagem de segregação quebra 2 testes. |
 | 2026-12-29 | Prisma 5.22 → 7.10.1, com overrides de `effect` (3.22.6) e `mysql2` (3.26.1) | O CLI do Prisma 7.10.1 traz `effect` 3.20.0 (ReDoS, GHSA-7589-6fvf-x4pw) e `mysql2` 3.24.4 (SQL injection em modo NO_BACKSLASH_ESCAPES), ambos de severidade alta. As versões fixadas são da mesma versão principal e corrigem as falhas; o mesmo foi feito no GovernorWeb. Remover os overrides na migração para o Prisma 8. |
 | 2026-12-29 | Dependabot não propõe TypeScript 7 nem ESLint 10 | O `eslint-config-next` 16.5 ainda não suporta essas versões principais (a PR agrupada #12 quebrou o CI). A troca é decisão manual. |

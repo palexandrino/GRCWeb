@@ -44,6 +44,7 @@ export default function AdminPanelPage() {
   const [abaAtiva, setAbaAtiva] = useState<"usuarios" | "importar" | "branding" | "logs" | "notificacoes" | "perigo">("usuarios");
   const [usuarios, setUsuarios] = useState<UsuarioLista[]>([]);
   const [logs, setLogs] = useState<LogAtividade[]>([]);
+  const [integridade, setIntegridade] = useState<{ integra: boolean; total: number; ultimoHash: string | null } | null>(null);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -108,6 +109,9 @@ export default function AdminPanelPage() {
         const resLogs = await fetch("/api/admin/logs");
         const jsonLogs = await resLogs.json();
         if (jsonLogs.success) setLogs(jsonLogs.data || []);
+        const resIntegridade = await fetch("/api/admin/logs/integridade");
+        const jsonIntegridade = await resIntegridade.json();
+        if (jsonIntegridade.success) setIntegridade(jsonIntegridade.data);
       } catch {
         console.log("Aguardando inicialização da tabela de logs.");
       }
@@ -707,6 +711,15 @@ export default function AdminPanelPage() {
             {processando ? "Salvando..." : "Salvar Configurações"}
           </button>
         </form>
+      )}
+
+      {abaAtiva === "logs" && integridade && (
+        <div className={`mb-3 rounded-lg border px-4 py-3 text-xs ${integridade.integra ? "border-emerald-800/60 bg-emerald-950/30 text-emerald-300" : "border-red-800/60 bg-red-950/40 text-red-300"}`}>
+          {integridade.integra
+            ? `Cadeia de hash íntegra: ${integridade.total} registros verificados.`
+            : "Cadeia de hash quebrada: há registros alterados ou removidos. Verifique o banco e o backup."}
+          {integridade.ultimoHash && <span className="block mt-1 font-mono text-[10px] text-slate-500 break-all">Último hash: {integridade.ultimoHash}</span>}
+        </div>
       )}
 
       {abaAtiva === "logs" && (

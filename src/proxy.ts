@@ -6,10 +6,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { origemEsperada, origemPermitida } from "@/lib/origem";
 
 const ROTAS_PUBLICAS_API = [/^\/api\/auth\//, /^\/api\/cron\//];
 const PAGINAS_PUBLICAS = [/^\/login\/?$/];
 const PAGINAS_ADMIN = [/^\/admin(\/|$)/, /^\/importar(\/|$)/];
+// Única página liberada para quem ainda não ativou o MFA (obrigatório)
+const PAGINA_MFA = "/configuracoes/seguranca";
 
 function politicaCsp(nonce: string): string {
   const dev = process.env.NODE_ENV !== "production";
@@ -33,6 +36,17 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const ehApi = pathname.startsWith("/api/");
 
+  // CSRF: rotas de API que alteram dados só aceitam requisições da própria origem
+  const dadosOrigem = {
+    metodo: req.method,
+    caminho: pathname,
+    origin: req.headers.get("origin"),
+    secFetchSite: req.headers.get("sec-fetch-site"),
+  };
+  if (!origemPermitida(dadosOrigem, origemEsperada(req.url))) {
+    return NextResponse.json({ success: false, message: "Origem da requisição não permitida." }, { status: 403 });
+  }
+
   const publica =
     ROTAS_PUBLICAS_API.some((r) => r.test(pathname)) ||
     PAGINAS_PUBLICAS.some((r) => r.test(pathname)) ||
@@ -46,6 +60,13 @@ export async function proxy(req: NextRequest) {
       const login = new URL("/login", req.url);
       login.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(login);
+    }
+
+    // MFA obrigatório: sem segundo fator ativo, só a página de ativação abre (as APIs checam no banco)
+    if (!ehApi && token.mfa !== true && pathname !== PAGINA_MFA) {
+      const destino = new URL(PAGINA_MFA, req.url);
+      destino.searchParams.set("mfa", "obrigatorio");
+      return NextResponse.redirect(destino);
     }
 
     if (!ehApi && PAGINAS_ADMIN.some((r) => r.test(pathname)) && token.role !== "ADMIN") {

@@ -1,16 +1,20 @@
 // src/app/(painel)/configuracoes/seguranca/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
-import { signOut } from "next-auth/react";
+import { useState, useEffect, useRef } from "react";
+import { signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { mensagemDeErro } from "@/lib/erro";
 
 export default function SegurancaPage() {
+  const { update } = useSession();
+  const router = useRouter();
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
   
   const [mfaAtivo, setMfaAtivo] = useState(false);
+  const [mfaAtivoAoCarregar, setMfaAtivoAoCarregar] = useState(false);
   const [mfaQrCode, setMfaQrCode] = useState<string | null>(null);
   const [mfaSecretText, setMfaSecretText] = useState<string | null>(null);
   const [codigoMfaInput, setCodigoMfaInput] = useState("");
@@ -38,6 +42,7 @@ export default function SegurancaPage() {
         const json = await res.json();
         if (json.success && json.mfaAtivo) {
           setMfaAtivo(true);
+          setMfaAtivoAoCarregar(true);
         }
       } catch {
         console.log("Erro ao inicializar checagem de segundo fator.");
@@ -45,6 +50,17 @@ export default function SegurancaPage() {
     }
     checarStatusMFA();
   }, []);
+
+  // Sessão emitida antes do MFA obrigatório, de quem já tinha MFA: atualiza o token (relido do banco)
+  // e volta ao painel. Roda uma vez só.
+  const sincronizado = useRef(false);
+  useEffect(() => {
+    if (!mfaAtivoAoCarregar || sincronizado.current) return;
+    sincronizado.current = true;
+    update().then(() => {
+      if (window.location.search.includes("mfa=obrigatorio")) router.replace("/");
+    });
+  }, [mfaAtivoAoCarregar, update, router]);
 
   useEffect(() => {
     if (!erro && !sucesso) return;
@@ -125,7 +141,7 @@ export default function SegurancaPage() {
     }
   }
 
-  async function handleConfirmarMFA(e: React.FormEvent, modo: "ATIVAR" | "DESATIVAR") {
+  async function handleConfirmarMFA(e: React.FormEvent, modo: "ATIVAR") {
     e.preventDefault();
     if (!codigoMfaInput || codigoMfaInput.length !== 6) {
       setErro("Insira o token numérico completo de 6 dígitos.");
@@ -152,6 +168,8 @@ export default function SegurancaPage() {
       setSucesso(json.message);
       setMfaAtivo(modo === "ATIVAR");
       if (json.reautenticar) setTimeout(() => signOut({ callbackUrl: "/login" }), 2000);
+      // Atualiza a sessão para liberar o restante do painel (o servidor relê o MFA no banco)
+      if (modo === "ATIVAR") await update();
       setMfaQrCode(null);
       setMfaSecretText(null);
       setCodigoMfaInput("");
@@ -181,6 +199,12 @@ export default function SegurancaPage() {
         <h2 className="text-xl font-bold text-white">Configurações de Segurança</h2>
         <p className="text-sm text-slate-500 mt-1">Mantenha sua conta protegida atualizando sua credencial e ativando fatores múltiplos de autenticação.</p>
       </div>
+
+      {!mfaAtivo && (
+        <div className="rounded-lg border border-amber-800/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+          <strong>O MFA é obrigatório.</strong> Vincule um aplicativo autenticador abaixo para liberar o acesso ao painel.
+        </div>
+      )}
 
       {(erro || sucesso) && (
         <div className={`rounded-lg border px-4 py-3 text-sm font-medium flex items-center gap-2 ${
@@ -222,10 +246,10 @@ export default function SegurancaPage() {
             </button>
             <button 
               type="button" 
-              onClick={() => setCodigosBackupGerados(null)}
+              onClick={() => { setCodigosBackupGerados(null); router.push("/"); }}
               className="text-xs font-semibold text-slate-400 hover:text-white px-3 py-2 border border-slate-800 hover:border-slate-700 rounded-lg transition-colors cursor-pointer"
             >
-              Entendido
+              Guardei os códigos, ir para o painel
             </button>
           </div>
         </div>
@@ -264,15 +288,10 @@ export default function SegurancaPage() {
                 <p className="text-xs text-slate-400 mt-0.5">Sua conta de auditoria está protegida por dois fatores.</p>
               </div>
             </div>
-            <form onSubmit={(e) => handleConfirmarMFA(e, "DESATIVAR")} className="border-t border-slate-800/60 pt-4 space-y-3">
-              <p className="text-xs text-slate-400">Deseja desativar o MFA? Insira o código atual do seu aplicativo:</p>
-              <div className="flex gap-2">
-                <input type="text" maxLength={6} required value={codigoMfaInput} onChange={(e) => setCodigoMfaInput(e.target.value.replace(/\D/g, ""))} placeholder="ex: 000000" className="bg-slate-950 border border-slate-800 px-3 py-2 rounded-lg text-sm text-center font-mono tracking-widest text-white focus:outline-none w-32" />
-                <button type="submit" disabled={carregando} className="bg-red-950 text-red-400 border border-red-900/40 hover:bg-red-900 hover:text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all cursor-pointer">
-                  {carregando ? "Validando..." : "Desativar Proteção"}
-                </button>
-              </div>
-            </form>
+            <p className="text-xs text-slate-400 border-t border-slate-800/60 pt-4">
+              O MFA é obrigatório e não pode ser desativado. Se trocar ou perder o aparelho, use um código de recuperação
+              para entrar e peça ao administrador para redefinir o seu MFA.
+            </p>
           </div>
         ) : (
           <div className="space-y-4">

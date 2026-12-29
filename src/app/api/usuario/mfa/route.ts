@@ -1,6 +1,6 @@
 // src/app/api/usuario/mfa/route.ts
 //
-// Ativação e desativação do MFA (TOTP) pelo próprio usuário.
+// Ativação do MFA (TOTP) pelo próprio usuário. O MFA é obrigatório para todos os perfis.
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import qrcode from "qrcode";
@@ -21,7 +21,7 @@ const corpoSchema = z.object({
 
 // GET: estado do MFA e, se ainda não estiver ativo, um segredo novo para pareamento
 export async function GET(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA);
+  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
 
   try {
@@ -39,9 +39,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST: ativa (código do app confirma o pareamento) ou desativa (exige código válido)
+// POST: ativa o MFA (o código do app confirma o pareamento)
 export async function POST(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA);
+  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
   const ip = obterIp(req);
 
@@ -66,17 +66,10 @@ export async function POST(req: NextRequest) {
       return erroValidacao("Código incorreto ou expirado.");
     }
 
+    // MFA obrigatório: o próprio usuário não desativa. Para trocar de aparelho, o administrador redefine o MFA
+    // (Painel > Usuários), o que encerra as sessões e obriga um novo pareamento no próximo acesso.
     if (acao === "DESATIVAR") {
-      if (!usuario.mfaAtivo) return erroValidacao("O MFA já está desativado.");
-      await prisma.$transaction([
-        prisma.usuario.update({
-          where: { id: usuario.id },
-          data: { mfaAtivo: false, mfaSecret: null, mfaUltimoPasso: null, credenciaisAlteradasEm: new Date() },
-        }),
-        prisma.codigoRecuperacao.deleteMany({ where: { usuarioId: usuario.id } }),
-        prisma.logAtividade.create({ data: { usuarioId: usuario.id, acao: "MFA_DISABLED", detalhes: "O usuário desativou o próprio MFA.", ip } }),
-      ]);
-      return NextResponse.json({ success: true, message: "MFA desativado. Entre novamente.", reautenticar: true });
+      return erroValidacao("O MFA é obrigatório. Para trocar de aparelho, peça ao administrador para redefinir o seu MFA.");
     }
 
     if (usuario.mfaAtivo) return erroValidacao("O MFA já está ativo.");

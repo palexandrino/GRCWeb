@@ -15,7 +15,7 @@ const trocaSchema = z
   .refine((d) => d.senhaAtual !== d.novaSenha, "A nova senha deve ser diferente da atual.");
 
 export async function POST(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA);
+  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
 
   const limite = consumir(`senha:${sessao.usuario.id}`, LIMITES.senhaPorConta.limite, LIMITES.senhaPorConta.janelaMs);
