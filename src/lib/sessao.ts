@@ -20,7 +20,12 @@ export type UsuarioSessao = { id: string; nome: string; email: string; role: Pap
 
 type Resultado = { ok: true; usuario: UsuarioSessao } | { ok: false; resposta: NextResponse };
 
-export async function exigirSessao(req: NextRequest, papeis: Papel[] = LEITURA): Promise<Resultado> {
+// O MFA é obrigatório para todos os perfis. Só as rotas de ativação do MFA e de troca de senha
+// aceitam uma sessão de quem ainda não ativou o segundo fator.
+export type OpcoesSessao = { permitirSemMfa?: boolean };
+export const CODIGO_MFA_OBRIGATORIO = "MFA_OBRIGATORIO";
+
+export async function exigirSessao(req: NextRequest, papeis: Papel[] = LEITURA, opcoes: OpcoesSessao = {}): Promise<Resultado> {
   const token = await getToken({ req, secret: segredoNextAuth() });
   const id = (token?.id ?? token?.sub) as string | undefined;
 
@@ -30,7 +35,7 @@ export async function exigirSessao(req: NextRequest, papeis: Papel[] = LEITURA):
 
   const usuario = await prisma.usuario.findUnique({
     where: { id },
-    select: { id: true, nome: true, email: true, role: true, credenciaisAlteradasEm: true },
+    select: { id: true, nome: true, email: true, role: true, credenciaisAlteradasEm: true, mfaAtivo: true },
   });
 
   // Sessão emitida antes da última troca de senha, reset de MFA ou mudança de papel deixa de valer
@@ -39,6 +44,16 @@ export async function exigirSessao(req: NextRequest, papeis: Papel[] = LEITURA):
 
   if (!usuario || revogada) {
     return { ok: false, resposta: NextResponse.json({ success: false, message: "Sessão expirada. Entre novamente." }, { status: 401 }) };
+  }
+
+  if (!usuario.mfaAtivo && !opcoes.permitirSemMfa) {
+    return {
+      ok: false,
+      resposta: NextResponse.json(
+        { success: false, codigo: CODIGO_MFA_OBRIGATORIO, message: "Ative o MFA em Configurações > Segurança para continuar." },
+        { status: 403 }
+      ),
+    };
   }
 
   const role = usuario.role as Papel;

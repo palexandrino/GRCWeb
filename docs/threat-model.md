@@ -26,15 +26,15 @@ Análise STRIDE das fronteiras de confiança do GRCWeb. Atualize este arquivo se
 | # | Fronteira | Ameaça | Categoria | Mitigação | Estado |
 | --- | --- | --- | --- | --- | --- |
 | T1 | 1 | Força bruta ou credential stuffing no login | Spoofing | bcrypt custo 12, senha de 12+ caracteres, limite por IP e por conta, tempo de resposta constante | Implementado |
-| T2 | 1 | Conta tomada sem segundo fator | Spoofing | TOTP com bloqueio de reuso e códigos de recuperação de uso único. **MFA ainda é opcional** (ver E1) | Parcial (PR4) |
+| T2 | 1 | Conta tomada sem segundo fator | Spoofing | TOTP obrigatório para todos os perfis, com bloqueio de reuso e códigos de recuperação de uso único | Implementado e testado |
 | T3 | 1 | Sessão continua válida após troca de senha, reset de MFA ou rebaixamento | Spoofing / Elevation | `exigirSessao()` relê usuário e papel no banco e revoga tokens emitidos antes de `credenciaisAlteradasEm` | Implementado |
 | T4 | 1 | Usuário comum chama rota de auditor ou admin (quebra de controle de acesso) | Elevation | `exigirSessao(req, papeis)` em toda rota; proxy como segunda barreira; matriz de permissões no SECURITY.md | Implementado e testado (`src/test/revisao.db.test.ts`) |
 | T5 | 1 | Quem envia a evidência também aprova | Tampering / Repudiation | Segregação de funções na revisão; troca de status condicional; autoaprovação só com variável explícita e registrada no log | Implementado e testado, inclusive revisões simultâneas |
 | T6 | 1 | XSS no painel ou nos e-mails | Tampering | CSP com nonce, React escapa saída, conteúdo escapado antes do HTML do e-mail | Implementado |
-| T7 | 1 | CSRF em rota de escrita | Tampering | Cookie de sessão SameSite=Lax e corpo JSON. Falta checagem explícita de origem (ver E4) | Parcial (PR4) |
+| T7 | 1 | CSRF em rota de escrita | Tampering | Cookie SameSite=Lax, corpo JSON e checagem de `Origin`/`Sec-Fetch-Site` no proxy para toda rota de escrita | Implementado e testado |
 | T8 | 1 / 3 | Upload malicioso (tipo falso, arquivo enorme, path traversal) | Tampering / DoS | Lista de extensões, magic bytes, limite de 20 MB, nome interno aleatório, entrega só por rota autenticada com `nosniff` | Implementado |
 | T9 | 2 | SQL injection | Tampering | Prisma parametrizado; nenhum `$queryRawUnsafe` ou `$executeRawUnsafe` no código | Implementado |
-| T10 | 2 | Alteração ou apagamento da trilha de auditoria | Repudiation | Hoje a tabela aceita UPDATE e DELETE pela aplicação (ver E2) | Pendente (PR4) |
+| T10 | 2 | Alteração ou apagamento da trilha de auditoria | Repudiation | Append-only por trigger, hash SHA-256 encadeado, data do relógio do banco e verificação de integridade. Âncora externa: ver E6 | Implementado e testado |
 | T11 | 4 | Disparo indevido da rota de cron | Spoofing | Segredo no cabeçalho `Authorization`, comparado em tempo constante | Implementado |
 | T12 | 5 | Senha do SMTP vazada ou e-mail sem TLS | Information disclosure | Senha cifrada com AES-256-GCM e nunca devolvida ao navegador; envio exige TLS | Implementado |
 | T13 | todas | Segredo, senha ou token em log ou mensagem de erro | Information disclosure | Mensagens genéricas ao cliente; detalhe só no log do servidor, sem segredo | Implementado |

@@ -100,15 +100,21 @@ export const authOptions: AuthOptions = {
         zerar(`login:conta:${email}`);
         await registrar("LOGIN_SUCCESS", `Sessão criada (MFA ativo: ${usuario.mfaAtivo}).`, ip, usuario.id);
 
-        return { id: usuario.id, name: usuario.nome, email: usuario.email, role: usuario.role };
+        return { id: usuario.id, name: usuario.nome, email: usuario.email, role: usuario.role, mfa: usuario.mfaAtivo };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role;
+        token.mfa = (user as { mfa?: boolean }).mfa === true;
+      }
+      // Depois de ativar o MFA, a tela chama update(): o estado é relido do banco, nunca do navegador
+      if (trigger === "update" && token.id) {
+        const atual = await prisma.usuario.findUnique({ where: { id: token.id as string }, select: { mfaAtivo: true } });
+        token.mfa = atual?.mfaAtivo === true;
       }
       return token;
     },

@@ -6,10 +6,17 @@ import { prisma } from "@/lib/prisma";
 
 export type Papel = "ADMIN" | "AUDITOR" | "USER";
 
-export async function criarUsuario(role: Papel) {
+// MFA ativo por padrão: o MFA é obrigatório e as rotas recusam quem não o ativou
+export async function criarUsuario(role: Papel, opcoes: { mfaAtivo?: boolean } = {}) {
   const sufixo = randomUUID().slice(0, 8);
   return prisma.usuario.create({
-    data: { nome: `Teste ${role} ${sufixo}`, email: `${role.toLowerCase()}.${sufixo}@exemplo.test`, senha: "hash-ficticio", role },
+    data: {
+      nome: `Teste ${role} ${sufixo}`,
+      email: `${role.toLowerCase()}.${sufixo}@exemplo.test`,
+      senha: "hash-ficticio",
+      role,
+      mfaAtivo: opcoes.mfaAtivo ?? true,
+    },
   });
 }
 
@@ -37,9 +44,9 @@ export async function criarEvidencia(controleId: string, enviadoPorId: string, s
   });
 }
 
-export function requisicao(url: string, corpo?: unknown): NextRequest {
+export function requisicao(url: string, corpo?: unknown, metodo?: string): NextRequest {
   return new NextRequest(`http://localhost${url}`, {
-    method: corpo === undefined ? "GET" : "POST",
+    method: metodo ?? (corpo === undefined ? "GET" : "POST"),
     headers: { "content-type": "application/json" },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });

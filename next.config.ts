@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 // A API é consumida só pelo próprio app (mesma origem), então não há cabeçalhos de CORS.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Saída standalone só no build da imagem Docker (o Dockerfile define NEXT_OUTPUT)
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   async headers() {
     return [
       {

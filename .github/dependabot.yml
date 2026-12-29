@@ -38,3 +38,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Fica no Node 22 (LTS); a troca de LTS é decisão manual.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

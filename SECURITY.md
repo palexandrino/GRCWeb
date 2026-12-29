@@ -13,6 +13,7 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Área | Controle | Onde |
 | --- | --- | --- |
 | Autenticação | Senhas com bcrypt (custo 12) e política de 12+ caracteres | `src/lib/auth.ts`, `src/lib/validacao.ts` |
+| Autenticação | MFA TOTP obrigatório para todos os perfis: sem segundo fator ativo, só a tela de ativação abre e as APIs respondem 403. O próprio usuário não desativa; o administrador redefine | `src/lib/sessao.ts`, `src/proxy.ts` |
 | Autenticação | MFA TOTP com tolerância de ±30 s e bloqueio de reuso do mesmo código | `src/lib/totp.ts` |
 | Autenticação | Códigos de recuperação de uso único, guardados só como hash e consumidos de forma atômica | `src/lib/auth.ts` |
 | Autenticação | Limite de tentativas por IP e por conta no login, no MFA e na troca de senha | `src/lib/rate-limit.ts` |
@@ -33,6 +34,9 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Navegador | CSP com nonce por requisição, `frame-ancestors 'none'`, HSTS, `nosniff`, Referrer-Policy e Permissions-Policy | `src/proxy.ts`, `next.config.ts` |
 | Erros e logs | Mensagens genéricas para o cliente; detalhe só no log do servidor, sem senha ou token | `src/lib/sessao.ts` |
 | Auditoria | Trilha com usuário, ação, IP e data para autenticação e todas as operações de escrita | tabela `LogAtividade` |
+| Auditoria | Só inclusão: o banco recusa UPDATE, DELETE e TRUNCATE. Cada registro guarda o hash SHA-256 do conteúdo e do registro anterior; a data vem do relógio do banco. Verificação em Admin > Logs | migração `20261229120000_auditoria_encadeada` |
+| CSRF | Rotas de API que alteram dados recusam requisições sem `Origin` ou de outra origem | `src/lib/origem.ts`, `src/proxy.ts` |
+| Contêiner | Imagem `node:22-alpine` fixada por digest, usuário sem privilégio, sem npm na imagem final, varrida pelo Trivy no CI | `Dockerfile` |
 | Cadeia de suprimentos | CI com lint sem avisos, typecheck e build; `npm audit` e OSV-Scanner (SCA); CodeQL e Semgrep (SAST); gitleaks (segredos); Trivy; SBOM CycloneDX; OpenSSF Scorecard. Actions fixadas por SHA, `npm ci --ignore-scripts` e Dependabot com cooldown de 7 dias | `.github/` |
 
 ## Matriz de permissões
@@ -56,6 +60,6 @@ Pendências com prazo de correção ficam em [docs/security-exceptions.md](docs/
 - **Autoaprovação opcional:** `EVIDENCIA_AUTOAPROVACAO=true` permite que um ADMIN aprove o próprio envio, para equipes de uma pessoa só. Isso enfraquece a segregação de funções; cada uso fica registrado no log como `AUTOAPROVACAO_EVIDENCIA`.
 - **Limite de tentativas em memória:** vale por instância e zera quando o processo reinicia. Com várias instâncias, troque por um armazenamento compartilhado (Redis).
 - **`style-src 'unsafe-inline'`:** necessário para os estilos do Tailwind e das bibliotecas de gráfico. Os scripts estão protegidos por nonce.
-- **Trilha de auditoria:** fica no mesmo banco da aplicação. Para não-repúdio forte, exporte os logs para um destino só de escrita (SIEM, Log Analytics, armazenamento imutável).
+- **Trilha de auditoria:** a cadeia de hash detecta alteração feita por fora da aplicação, mas quem tem a role dona do banco poderia reescrever a tabela inteira e recalcular os hashes. Guarde periodicamente o último hash (Admin > Logs) fora do banco ou exporte os logs para um destino só de escrita (SIEM, armazenamento imutável).
 - **Conteúdo das evidências:** a conferência de assinatura não substitui antivírus. Em produção, varra os arquivos (por exemplo, Defender for Storage) antes de liberá-los.
 - **Perda da `APP_ENCRYPTION_KEY`:** sem a chave, as sementes de MFA e a senha do SMTP não podem ser decifradas; os usuários precisam reconfigurar o MFA.

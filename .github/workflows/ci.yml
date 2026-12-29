@@ -57,6 +57,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://grcweb:grcweb-ci@localhost:5432/grcweb_teste
       NEXTAUTH_SECRET: ci-somente-teste-nao-usar-em-producao-0000
+      # Habilita o teste que simula adulteração da trilha de auditoria por fora da aplicação
+      DATABASE_URL_SUPERUSER: postgresql://grcweb:grcweb-ci@localhost:5432/grcweb_teste
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,7 +97,7 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: false
 
   trivy:
-    name: Trivy (dependências e configuração)
+    name: Trivy (dependências, Dockerfile e imagem)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -106,6 +108,37 @@ jobs:
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Constrói as imagens (aplicação e migração)
+        run: |
+          docker build -t grcweb:ci .
+          docker build --target migracao -t grcweb-migracao:ci .
+      - name: Teste de fumaça da imagem (sobe, responde /login e carrega o bcrypt nativo)
+        run: |
+          docker run --rm --entrypoint node grcweb:ci -e "require('bcrypt').hashSync('x', 4)"
+          docker run -d --name grcweb-fumaca -p 3000:3000 \
+            -e DATABASE_URL=postgresql://fumaca@localhost/fumaca \
+            -e NEXTAUTH_URL=http://localhost:3000 \
+            -e NEXTAUTH_SECRET=ci-somente-fumaca-nao-usar-em-producao-000 \
+            -e APP_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            grcweb:ci
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:3000/login && break; sleep 2; done
+          curl -fsS -o /dev/null http://localhost:3000/login
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://atacante.test' http://localhost:3000/api/controles)" = "403"
+          docker rm -f grcweb-fumaca
+      - name: Varredura da imagem da aplicação
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grcweb:ci
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Varredura da imagem de migração
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grcweb-migracao:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true

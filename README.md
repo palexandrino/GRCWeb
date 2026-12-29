@@ -41,7 +41,8 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. |
-| 🔐 **MFA nativo** | TOTP compatível com Google Authenticator e Microsoft Authenticator, com 8 códigos de recuperação de uso único. |
+| 🔐 **MFA obrigatório** | TOTP compatível com Google Authenticator e Microsoft Authenticator, obrigatório para todos os perfis, com 8 códigos de recuperação de uso único. |
+| 🔗 **Trilha à prova de adulteração** | Log de auditoria só de inclusão, com hash SHA-256 encadeado e verificação de integridade no painel. |
 | 🧾 **Trilha de auditoria** | Logins, falhas de autenticação, alterações de cadastro, acessos a evidências e operações administrativas, com usuário, IP e data. |
 | 📥 **Carga em massa** | Importação de normas e requisitos por CSV, com pré-visualização e validação linha a linha. |
 | 📄 **Relatório executivo em PDF** | Indicadores de conformidade, gráfico e tabela de controles com requisitos, próxima revisão e evidências recentes, pronto para enviar ao auditor ou à diretoria. |
@@ -194,10 +195,12 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 
 | Camada | Controles |
 | --- | --- |
-| **Autenticação** | bcrypt, MFA TOTP com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP |
+| **Autenticação** | bcrypt, MFA TOTP obrigatório com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP |
 | **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
 | **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão |
 | **Integridade** | Segregação de funções na aprovação de evidências, revisão condicional contra decisões simultâneas e histórico de comentários que a aplicação não edita nem apaga |
+| **Auditoria** | Log só de inclusão (UPDATE e DELETE recusados pelo banco), hash SHA-256 encadeado, data do relógio do banco e verificação de integridade |
+| **CSRF** | Rotas de escrita só aceitam requisições da própria origem (`Origin` e `Sec-Fetch-Site`) |
 | **Dados** | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; validação de entrada com Zod; Prisma sem SQL bruto |
 | **Arquivos** | Evidências fora de `public/`, download só autenticado e registrado em log, checagem de extensão e da assinatura do arquivo, limite de 20 MB |
 | **Navegador** | CSP com nonce por requisição, HSTS, `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` |
@@ -280,7 +283,18 @@ ADMIN_EMAIL="voce@empresa.com" ADMIN_NOME="Seu Nome" ADMIN_SENHA="uma-senha-com-
 npm run dev
 ```
 
-Acesse http://localhost:3000 e ative o MFA no primeiro login, em **Configurações > Segurança**.
+Acesse http://localhost:3000. No primeiro login, o GRCWeb abre **Configurações > Segurança** para você ativar o MFA, que é obrigatório para todos os perfis.
+
+**Com Docker:**
+
+```bash
+docker build -t grcweb .
+docker build --target migracao -t grcweb-migracao .
+docker run --rm --env-file .env grcweb-migracao          # aplica as migrations
+docker run -d -p 3000:3000 --env-file .env -v grcweb-evidencias:/app/storage grcweb
+```
+
+A imagem roda com usuário sem privilégio e guarda as evidências no volume `/app/storage`.
 
 <details>
 <summary><b>Variáveis de ambiente</b></summary>
@@ -351,7 +365,8 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 
 ### 🔐 Fase 2 — Login corporativo
 - [ ] **SSO com Microsoft Entra ID e Google Workspace (OIDC)**, com o perfil (USER, AUDITOR, ADMIN) definido pelo grupo do diretório.
-- [ ] **MFA obrigatório** para auditores e administradores, aceitando o MFA do provedor de identidade quando o login for por SSO.
+- [x] **MFA obrigatório** para todos os perfis (v0.4.0).
+- [ ] Aceitar o MFA do provedor de identidade quando o login for por SSO.
 - [ ] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login.
 
 ### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
@@ -387,8 +402,10 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 
 ### 🧱 Arquitetura e qualidade
 - [ ] **Docker Compose** com aplicação e PostgreSQL para subir tudo com um comando.
-- [ ] **Testes automatizados:** Vitest para `src/lib` e testes de integração que comprovem o 401 e o 403 de cada perfil em cada rota.
-- [ ] **Trilha de auditoria encadeada por hash**, com verificação de integridade, para que os logs sejam à prova de adulteração.
+- [x] **Testes automatizados:** Vitest para `src/lib` e testes de integração contra PostgreSQL real (v0.4.0).
+- [x] **Imagem Docker** com usuário sem privilégio, varrida pelo Trivy no CI (v0.4.0).
+- [x] **Trilha de auditoria encadeada por hash**, com verificação de integridade (v0.4.0).
+- [ ] **Âncora externa da cadeia:** publicar o último hash num armazenamento imutável.
 - [ ] **Camada de serviços** (`src/server/services`) separando as regras de negócio das rotas.
 - [ ] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura.
 - [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.

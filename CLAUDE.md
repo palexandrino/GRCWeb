@@ -6,13 +6,14 @@ Divisão de papéis: o **GovernorWeb mede** (coleta somente leitura de identidad
 
 ## Regras inegociáveis
 
-1. **Toda rota de API chama `exigirSessao(req, papeis)`** (`src/lib/sessao.ts`) e valida a entrada com Zod (`src/lib/validacao.ts`). O proxy (`src/proxy.ts`) é só a segunda barreira. Exceções intencionais: a rota de cron (segredo no `Authorization`) e o `GET /api/admin/config` (branding público).
-2. **Segregação de funções:** quem envia uma evidência não a aprova. Autoaprovação só com `EVIDENCIA_AUTOAPROVACAO=true`, e cada uso vai para o log.
-3. **Toda escrita relevante gera registro em `LogAtividade`.** Nada de detalhe sensível (senha, token, conteúdo de evidência) no log ou na mensagem de erro.
-4. **Evidências** ficam fora de `public/`, saem só pela rota autenticada e passam por validação de extensão, magic bytes e tamanho.
-5. **Segredos** só em variáveis de ambiente. Semente do MFA e senha do SMTP cifradas com `APP_ENCRYPTION_KEY` (`src/lib/cripto.ts`).
-6. **Sem dados reais de empregador** em código, testes, seeds, prints ou commits. Exemplos com empresa e pessoas fictícias.
-7. **Lint sem aviso** (`--max-warnings=0`) e sem `any`: tipos vêm do Prisma, do Zod ou de tipos locais.
+1. **MFA obrigatório para todos os perfis:** `exigirSessao` recusa quem não ativou o MFA; só as rotas de ativação do MFA e de troca de senha usam `{ permitirSemMfa: true }`.
+2. **Toda rota de API chama `exigirSessao(req, papeis)`** (`src/lib/sessao.ts`) e valida a entrada com Zod (`src/lib/validacao.ts`). O proxy (`src/proxy.ts`) é só a segunda barreira. Exceções intencionais: a rota de cron (segredo no `Authorization`) e o `GET /api/admin/config` (branding público).
+3. **Segregação de funções:** quem envia uma evidência não a aprova. Autoaprovação só com `EVIDENCIA_AUTOAPROVACAO=true`, e cada uso vai para o log.
+4. **Toda escrita relevante gera registro em `LogAtividade`**, que é append-only com hash encadeado (o banco recusa UPDATE e DELETE; nunca tente apagar ou corrigir um registro). Nada de detalhe sensível (senha, token, conteúdo de evidência) no log ou na mensagem de erro.
+5. **Evidências** ficam fora de `public/`, saem só pela rota autenticada e passam por validação de extensão, magic bytes e tamanho.
+6. **Segredos** só em variáveis de ambiente. Semente do MFA e senha do SMTP cifradas com `APP_ENCRYPTION_KEY` (`src/lib/cripto.ts`).
+7. **Sem dados reais de empregador** em código, testes, seeds, prints ou commits. Exemplos com empresa e pessoas fictícias.
+8. **Lint sem aviso** (`--max-warnings=0`) e sem `any`: tipos vêm do Prisma, do Zod ou de tipos locais.
 
 ## Stack
 
@@ -28,7 +29,7 @@ Divisão de papéis: o **GovernorWeb mede** (coleta somente leitura de identidad
 
 ## Pendências de segurança
 
-Ver `docs/security-exceptions.md` (E1 a E5) e `docs/threat-model.md`. Plano: PR4 MFA obrigatório, auditoria append-only com hash encadeado, Dockerfile e checagem de origem (v0.4.0).
+Ver `docs/security-exceptions.md` (E5 e E6) e `docs/threat-model.md`.
 
 ## Como trabalhar neste repositório
 
