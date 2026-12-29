@@ -6,8 +6,8 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Tipagem 'any' herdada nas telas: aviso, não erro, até a tipagem das páginas ser concluída
-    rules: { "@typescript-eslint/no-explicit-any": "warn" },
+    // "any" é erro: tipos vêm do Prisma, do Zod ou de tipos locais da tela
+    rules: { "@typescript-eslint/no-explicit-any": "error" },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

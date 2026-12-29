@@ -4,6 +4,8 @@
 
 <p align="center">
   <a href="https://github.com/palexandrino/GRCWeb/actions/workflows/ci.yml"><img src="https://github.com/palexandrino/GRCWeb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/palexandrino/GRCWeb/actions/workflows/codeql.yml"><img src="https://github.com/palexandrino/GRCWeb/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/palexandrino/GRCWeb"><img src="https://api.scorecard.dev/projects/github.com/palexandrino/GRCWeb/badge" alt="OpenSSF Scorecard"></a>
   <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL com Prisma">
@@ -188,7 +190,7 @@ LGPD;Lei Geral de Protecao de Dados Pessoais;Art. 46;Medidas de seguranca tecnic
 
 ## 🔒 Segurança
 
-Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisado como alvo de ataque. O modelo de ameaças, os controles implementados e os riscos residuais estão em **[SECURITY.md](SECURITY.md)**. As correções da última revisão estão no **[CHANGELOG.md](CHANGELOG.md)**.
+Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisado como alvo de ataque. Os controles implementados e os riscos residuais estão em **[SECURITY.md](SECURITY.md)**, o modelo de ameaças STRIDE em **[docs/threat-model.md](docs/threat-model.md)** e as pendências com prazo em **[docs/security-exceptions.md](docs/security-exceptions.md)**. As correções da última revisão estão no **[CHANGELOG.md](CHANGELOG.md)**.
 
 | Camada | Controles |
 | --- | --- |
@@ -199,7 +201,7 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | **Dados** | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; validação de entrada com Zod; Prisma sem SQL bruto |
 | **Arquivos** | Evidências fora de `public/`, download só autenticado e registrado em log, checagem de extensão e da assinatura do arquivo, limite de 20 MB |
 | **Navegador** | CSP com nonce por requisição, HSTS, `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy` |
-| **Pipeline** | Lint, typecheck e build; `npm audit` (SCA); CodeQL (SAST); gitleaks (segredos); Dependabot semanal |
+| **Pipeline** | Lint sem avisos, typecheck e build; `npm audit` e OSV-Scanner (SCA); CodeQL e Semgrep (SAST); gitleaks (segredos); Trivy; SBOM CycloneDX; OpenSSF Scorecard; actions fixadas por SHA e Dependabot com cooldown |
 
 <details>
 <summary><b>Matriz de permissões</b></summary>

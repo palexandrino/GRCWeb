@@ -4,11 +4,30 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    # Espera alguns dias antes de propor uma versão nova: reduz o risco de pacote
+    # comprometido logo após a publicação (ataques à cadeia de suprimentos).
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
     groups:
-      dependencias:
-        update-types: [minor, patch]
+      dependencias-de-desenvolvimento:
+        dependency-type: development
+    ignore:
+      # Prisma muda de versão principal junto com o GovernorWeb (migração planejada no PR2).
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      # Tipos do Node acompanham o runtime (Node 22 LTS), não a versão mais nova.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # Uma PR por semana com todas as actions, em vez de uma por action.
+    groups:
+      actions:
+        patterns: ["*"]

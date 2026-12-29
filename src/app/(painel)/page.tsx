@@ -70,7 +70,7 @@ export default function DashboardPage() {
           resE.json(),
         ]);
 
-        const listaControles: any[] = jsonC.data || [];
+        const listaControles: Controle[] = jsonC.data || [];
 
         let conformes = 0;
         let aVencer = 0;

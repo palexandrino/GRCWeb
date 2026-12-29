@@ -33,7 +33,7 @@ export default function NormasPage() {
   const [sucesso, setSucesso] = useState<string | null>(null);
 
   // Identifica o nível de privilégio do usuário autenticado
-  const eAdmin = (session?.user as any)?.role === "ADMIN";
+  const eAdmin = session?.user?.role === "ADMIN";
 
   // --- Busca todas as Normas ao montar a página ---
   useEffect(() => {

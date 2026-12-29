@@ -18,7 +18,7 @@ const TITULOS_ROTAS: Record<string, string> = {
 };
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
+  useSession();
   const pathname = usePathname() || "/";
   
   // Guardamos o nome padrão e garantimos um fallback de segurança
@@ -55,7 +55,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         if (ativo && json && json.success && json.data?.nomeEmpresa) {
           setNomeEmpresa(json.data.nomeEmpresa);
         }
-      } catch (error) {
+      } catch {
         console.log("Aguardando inicialização da API de Branding...");
       }
     }

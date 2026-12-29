@@ -1,0 +1,41 @@
+# Modelo de ameaças
+
+Análise STRIDE das fronteiras de confiança do GRCWeb. Atualize este arquivo sempre que uma mudança criar ou alterar uma fronteira. Os controles citados estão detalhados no [SECURITY.md](../SECURITY.md).
+
+## Ativos
+
+| Ativo | Por que importa |
+| --- | --- |
+| Evidências de auditoria (arquivos e metadados) | Documentos internos e prints de configuração; vazamento expõe a empresa, adulteração vira fraude de conformidade |
+| Mapa de controles, normas e requisitos | Mostra onde a empresa é fraca e o que já foi testado |
+| Contas, papéis e segundo fator (TOTP) | Quem aprova evidência e quem administra o sistema |
+| Trilha de auditoria (`LogAtividade`) | Prova de quem fez o quê; base do não-repúdio |
+| Segredos da aplicação (`NEXTAUTH_SECRET`, `APP_ENCRYPTION_KEY`, SMTP, `CRON_SECRET`) | Permitem forjar sessão, decifrar MFA ou disparar e-mails |
+
+## Fronteiras de confiança
+
+1. Navegador do usuário → aplicação Next.js (páginas e rotas de API)
+2. Aplicação → PostgreSQL
+3. Aplicação → armazenamento de evidências (disco fora de `public/`)
+4. Agendador externo → rota de cron
+5. Aplicação → servidor SMTP
+6. Repositório e CI → pacote publicado (cadeia de suprimentos)
+
+## Análise STRIDE
+
+| # | Fronteira | Ameaça | Categoria | Mitigação | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T1 | 1 | Força bruta ou credential stuffing no login | Spoofing | bcrypt custo 12, senha de 12+ caracteres, limite por IP e por conta, tempo de resposta constante | Implementado |
+| T2 | 1 | Conta tomada sem segundo fator | Spoofing | TOTP com bloqueio de reuso e códigos de recuperação de uso único. **MFA ainda é opcional** (ver E1) | Parcial (PR4) |
+| T3 | 1 | Sessão continua válida após troca de senha, reset de MFA ou rebaixamento | Spoofing / Elevation | `exigirSessao()` relê usuário e papel no banco e revoga tokens emitidos antes de `credenciaisAlteradasEm` | Implementado |
+| T4 | 1 | Usuário comum chama rota de auditor ou admin (quebra de controle de acesso) | Elevation | `exigirSessao(req, papeis)` em toda rota; proxy como segunda barreira; matriz de permissões no SECURITY.md | Implementado (testes no PR3) |
+| T5 | 1 | Quem envia a evidência também aprova | Tampering / Repudiation | Segregação de funções na revisão; troca de status condicional; autoaprovação só com variável explícita e registrada no log | Implementado |
+| T6 | 1 | XSS no painel ou nos e-mails | Tampering | CSP com nonce, React escapa saída, conteúdo escapado antes do HTML do e-mail | Implementado |
+| T7 | 1 | CSRF em rota de escrita | Tampering | Cookie de sessão SameSite=Lax e corpo JSON. Falta checagem explícita de origem (ver E4) | Parcial (PR4) |
+| T8 | 1 / 3 | Upload malicioso (tipo falso, arquivo enorme, path traversal) | Tampering / DoS | Lista de extensões, magic bytes, limite de 20 MB, nome interno aleatório, entrega só por rota autenticada com `nosniff` | Implementado |
+| T9 | 2 | SQL injection | Tampering | Prisma parametrizado; nenhum `$queryRawUnsafe` ou `$executeRawUnsafe` no código | Implementado |
+| T10 | 2 | Alteração ou apagamento da trilha de auditoria | Repudiation | Hoje a tabela aceita UPDATE e DELETE pela aplicação (ver E2) | Pendente (PR4) |
+| T11 | 4 | Disparo indevido da rota de cron | Spoofing | Segredo no cabeçalho `Authorization`, comparado em tempo constante | Implementado |
+| T12 | 5 | Senha do SMTP vazada ou e-mail sem TLS | Information disclosure | Senha cifrada com AES-256-GCM e nunca devolvida ao navegador; envio exige TLS | Implementado |
+| T13 | todas | Segredo, senha ou token em log ou mensagem de erro | Information disclosure | Mensagens genéricas ao cliente; detalhe só no log do servidor, sem segredo | Implementado |
+| T14 | 6 | Dependência ou action comprometida | Tampering | Actions fixadas por SHA, `npm ci --ignore-scripts`, cooldown de 7 dias no Dependabot, npm audit, OSV, Trivy, Semgrep, CodeQL, gitleaks e SBOM | Implementado |
