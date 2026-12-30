@@ -24,7 +24,7 @@
 
 ---
 
-O **GRCWeb** é uma plataforma web para quem precisa provar, com evidência, que os controles de segurança da empresa funcionam. Ele liga cada **controle interno** aos **requisitos das normas** que esse controle atende, guarda as **evidências** de execução com ciclo de vida e avisa os responsáveis **antes** de uma revisão vencer.
+O **GRCWeb** é uma plataforma web para quem precisa provar, com evidência, que os controles de segurança da empresa funcionam. Ele liga cada **controle interno** aos **requisitos das normas** que esse controle atende e aos **riscos** que ele mitiga, guarda as **evidências** de execução com ciclo de vida, registra os **testes** que provam que o controle funciona e acompanha cada **achado** até a correção, avisando os responsáveis **antes** de um prazo vencer.
 
 O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revisão de acessos atende à ISO 27001, ao CIS Controls, ao NIST CSF e ao PCI DSS, mas cada auditoria pede a evidência num formato e numa planilha diferente. No GRCWeb, o controle é cadastrado uma vez, mapeado para todas as normas e comprovado num único lugar.
 
@@ -57,12 +57,12 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 ## 🖥 Telas
 
 ### Painel de conformidade
-Visão geral do programa: quantidade de normas, requisitos, controles e evidências, a fila de evidências aguardando revisão e o cronograma de ação ordenado por urgência.
+Visão geral do programa: quantidade de normas, requisitos, controles, evidências, riscos e achados, a fila de evidências aguardando revisão, avisos de riscos altos, aceites vencidos e achados atrasados, e o cronograma de ação ordenado por urgência.
 
 <img src="docs/screenshots/dashboard.png" alt="Painel com indicadores de controles conformes, a vencer e vencidos" width="100%">
 
 ### Controles e mapeamento normativo
-Cada controle mostra o responsável, a próxima revisão, o status e os requisitos que atende em cada norma. Dá para filtrar por framework e exportar em PDF.
+Cada controle mostra o responsável, a próxima revisão, o status e os requisitos que atende em cada norma. Dá para filtrar por framework e exportar em PDF. Clicar no controle abre a tela de detalhe, com o último teste, os achados abertos, os riscos que ele mitiga e a linha do tempo de tudo o que aconteceu com ele.
 
 <img src="docs/screenshots/controles.png" alt="Lista de controles com status e requisitos de várias normas" width="100%">
 
@@ -147,6 +147,12 @@ Os donos dos controles enviam as evidências e a auditoria interna aprova ou dev
 #### Gestão contínua de controles
 Controles com periodicidade (mensal, trimestral, anual) entram no painel quando faltam 7 dias para vencer, e o responsável recebe o aviso por e-mail. Nada depende de alguém lembrar de olhar a planilha.
 
+#### Gestão de riscos ligada aos controles
+O registro de riscos mostra o mapa de calor inerente e residual e quais controles mitigam cada risco. Quando a empresa decide aceitar um risco, o aceite tem justificativa, aprovador diferente de quem registrou e data de validade; vencido, ele volta ao painel.
+
+#### Teste de efetividade e plano de ação
+A auditoria interna testa os controles por ciclo, com método e amostra. Um teste reprovado abre um achado para o dono do controle, que monta o plano de ação; o achado só é encerrado quando o plano termina e outra pessoa verifica a correção.
+
 #### Consultorias e áreas de GRC compartilhadas
 Com o white-label, cada instância leva o nome e a logo do cliente, e os perfis separam quem administra, quem audita e quem só envia evidência.
 
@@ -154,9 +160,9 @@ Com o white-label, cada instância leva o nome e a logo do cliente, e os perfis 
 
 | Perfil | Uso típico |
 | --- | --- |
-| **ADMIN** | Área de GRC ou de SI: cadastra normas, requisitos e controles, gerencia usuários, importa planilhas, configura alertas e consulta os logs. |
-| **AUDITOR** | Auditoria interna ou externa: consulta tudo, baixa evidências e aprova ou rejeita as que outras pessoas enviaram. |
-| **USER** | Donos de controle (Infra, Dev, RH, Jurídico): enviam as evidências dos controles sob sua responsabilidade e respondem aos comentários do auditor. |
+| **ADMIN** | Área de GRC ou de SI: cadastra normas, requisitos e controles, gerencia usuários, importa planilhas, configura alertas, aprova aceites de risco e consulta os logs. |
+| **AUDITOR** | Auditoria interna ou externa: consulta tudo, aprova ou rejeita evidências de outras pessoas, registra riscos, testa controles de que não é dono e encerra achados depois de verificar a correção. |
+| **USER** | Donos de controle (Infra, Dev, RH, Jurídico): enviam as evidências dos controles sob sua responsabilidade, respondem ao auditor e tocam o plano de ação dos achados que recebem. |
 
 ## ⚙ Como funciona
 
@@ -179,8 +185,28 @@ flowchart LR
 4. **Revisão:** um AUDITOR ou ADMIN, que não seja quem enviou, aprova ou rejeita. A aprovação torna a evidência **Aprovada**, marca a anterior como **Substituída** e renova a próxima revisão do controle. A rejeição exige parecer e volta para o remetente pelo histórico.
 5. **Vencimento:** se o prazo passa sem nova evidência aprovada, o controle aparece como vencido no painel, a evidência vigente é marcada como **Expirada** e o alerta é disparado.
 
+### Teste, achado e risco
+
+```mermaid
+flowchart LR
+    C["🛡️ Controle"] --> T{"🧪 Teste por ciclo<br/>(testador ≠ dono)"}
+    T -->|"passou"| OK["✅ Controle efetivo"]
+    T -->|"falhou"| F["🔎 Achado<br/>prazo pela severidade"]
+    C -->|"venceu sem evidência"| F
+    F --> P["📝 Plano de ação<br/>corretivas e preventivas"]
+    P -->|"todas concluídas"| V{"Verificação de eficácia<br/>(≠ responsável)"}
+    V -->|"encerra"| FIM["✔️ Achado encerrado"]
+    R["⚠️ Risco<br/>inerente → residual"] <-->|"mitigado por"| C
+    R -->|"aceite com validade"| AC["🧾 Aceite<br/>até 12 meses"]
+```
+
+6. **Teste:** AUDITOR ou ADMIN que não seja o dono do controle registra o resultado do ciclo (passou, falhou, não testado), com método, amostra e conclusão. O teste não pode ser alterado depois.
+7. **Achado:** teste reprovado ou controle vencido abre um achado para o responsável, com prazo sugerido pela severidade. O responsável monta o plano de ação; cada ação é concluída por quem a executou.
+8. **Encerramento:** com todas as ações concluídas, outro AUDITOR ou ADMIN descreve como verificou a correção e encerra. Tudo aparece na linha do tempo do controle.
+9. **Riscos:** cada risco tem probabilidade × impacto inerente e residual e fica ligado aos controles que o mitigam. Aceitar um risco exige justificativa, um ADMIN que não o registrou e validade de até 12 meses.
+
 > [!NOTE]
-> Equipes de uma pessoa só podem ligar `EVIDENCIA_AUTOAPROVACAO=true` para que um ADMIN aprove o próprio envio. A segregação de funções fica enfraquecida, e cada uso é registrado no log como autoaprovação.
+> Equipes de uma pessoa só podem ligar `EVIDENCIA_AUTOAPROVACAO=true` para que um ADMIN aprove o próprio envio, teste o próprio controle, encerre o próprio achado ou aceite um risco que registrou. A segregação de funções fica enfraquecida, e cada uso é registrado no log como autoaprovação.
 
 ### Formato do CSV de importação
 
@@ -205,7 +231,7 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | **Login corporativo** | OIDC com Entra ID (tenant fixo, perfil pelo grupo) e Google Workspace (e-mail verificado e domínio permitido). Conta SSO não entra por senha |
 | **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
 | **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão |
-| **Integridade** | Segregação de funções na aprovação de evidências, revisão condicional contra decisões simultâneas e histórico de comentários que a aplicação não edita nem apaga |
+| **Integridade** | Segregação de funções na aprovação de evidências, no teste de controle, no encerramento de achados e no aceite de risco; decisões condicionais contra operações simultâneas; testes imutáveis por trigger; achados de auditoria que não podem ser apagados |
 | **Auditoria** | Log só de inclusão (UPDATE e DELETE recusados pelo banco), hash SHA-256 encadeado, data do relógio do banco e verificação de integridade |
 | **CSRF** | Rotas de escrita só aceitam requisições da própria origem (`Origin` e `Sec-Fetch-Site`) |
 | **Dados** | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; validação de entrada com Zod; Prisma sem SQL bruto |
@@ -226,6 +252,13 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | Aprovar ou rejeitar evidência enviada por outra pessoa | | ✓ | ✓ |
 | Aprovar a própria evidência (só com `EVIDENCIA_AUTOAPROVACAO=true`) | | | ✓ |
 | Excluir evidência | | | ✓ |
+| Consultar riscos, achados e a linha do tempo dos controles | ✓ | ✓ | ✓ |
+| Incluir ações no achado de que é responsável e concluir as próprias ações | ✓ | ✓ | ✓ |
+| Registrar e editar riscos | | ✓ | ✓ |
+| Registrar teste de controle de que não é responsável | | ✓ | ✓ |
+| Registrar, editar e encerrar achado de que não é responsável | | ✓ | ✓ |
+| Aceitar e revogar aceite de risco registrado por outra pessoa | | | ✓ |
+| Excluir risco ou achado registrado manualmente | | | ✓ |
 | Criar, editar e excluir normas, requisitos e controles | | | ✓ |
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
 
@@ -377,7 +410,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] Aceitar o MFA do provedor de identidade quando o login for por SSO (v0.5.0).
 - [x] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login (v0.5.0).
 
-### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
+### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb (v0.6.0 e v0.7.0, falta a integração)
 - [x] **Testes de controle** (v0.7.0) com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
 - [x] **Achados e planos de ação (CAPA)** (v0.7.0): controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
 - [x] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração (v0.6.0).
@@ -388,7 +421,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **A IA só recomenda:** o parecer entra na fila de revisão e quem decide continua sendo o auditor. Cada parecer guarda o modelo usado.
 - [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
 
-### 🧭 Fase 5 — GRC completo
+### 🧭 Fase 5 — GRC completo (registro de riscos entregue na v0.6.0)
 - [x] **Registro de riscos (o "R" do GRC)** (v0.6.0): ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
 - [ ] **Gestão de políticas:** versões, aprovação, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
 - [ ] **Declaração de Aplicabilidade (SoA) e análise de gap** por norma, com exportação em PDF e Excel.
