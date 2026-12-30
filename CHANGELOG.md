@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — Correção de sobreposição e prints (dezembro de 2026)
+
+- **Correção:** os modais e o painel lateral das telas de riscos, achados e detalhe do controle abriam por baixo do cabeçalho fixo, que escondia o título. Passam a usar a mesma camada do painel de evidências.
+- **README:** prints novos (com dados fictícios) do painel, do registro de riscos, do detalhe do controle com a linha do tempo, do registro de teste e dos achados, e as seções de casos de uso, perfis, fluxo, segurança e permissões atualizadas com riscos, testes e achados.
+
 ## 0.7.0 — Testes de controle, achados e linha do tempo (dezembro de 2026)
 
 - **Testes de controle:** resultado (passou, falhou, não testado), método (inspeção, observação, reexecução, indagação), período testado, procedimento, amostra, conclusão e, opcionalmente, a evidência aprovada analisada. Histórico por ciclo na tela do controle. Só AUDITOR e ADMIN testam, e o responsável pelo controle não testa o próprio controle (salvo `EVIDENCIA_AUTOAPROVACAO=true`, registrado no log). O banco recusa alterar ou apagar um teste; correções entram como novo teste.

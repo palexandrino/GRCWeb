@@ -257,7 +257,7 @@ function Achados() {
       )}
 
       {novoAberto && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setNovoAberto(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setNovoAberto(false)}>
           <form onSubmit={criar} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-novo-achado" className="w-full max-w-xl rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-3">
             <h2 id="titulo-novo-achado" className="text-base font-semibold text-white">Novo achado</h2>
             <div>
@@ -363,7 +363,7 @@ function PainelAchado({ achado, gestao, eAdmin, meuEmail, riscos, atrasado, aoFe
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/60" role="presentation" onClick={aoFechar}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="presentation" onClick={aoFechar}>
       <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-achado" className="h-full w-full max-w-2xl overflow-y-auto border-l border-slate-800 bg-slate-900 p-6 space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>

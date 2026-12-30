@@ -279,7 +279,7 @@ export default function DetalheControlePage() {
 
       {/* DETALHE DE UM TESTE */}
       {testeAberto && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setTesteAberto(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setTesteAberto(null)}>
           <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-teste" className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-3 max-h-[85vh] overflow-y-auto">
             <h2 id="titulo-teste" className="text-base font-semibold text-white">
               Teste de {data(testeAberto.periodoInicio)} a {data(testeAberto.periodoFim)}{" "}
@@ -300,7 +300,7 @@ export default function DetalheControlePage() {
 
       {/* REGISTRO DE TESTE */}
       {formAberto && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setFormAberto(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setFormAberto(false)}>
           <form onSubmit={registrarTeste} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-novo-teste" className="w-full max-w-2xl rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-4">
             <h2 id="titulo-novo-teste" className="text-base font-semibold text-white">Registrar teste do controle</h2>
             <p className="text-xs text-slate-400">O responsável pelo controle não pode testá-lo. Teste reprovado abre um achado para o responsável. O registro não pode ser editado depois.</p>
