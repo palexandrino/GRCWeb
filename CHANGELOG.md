@@ -10,6 +10,8 @@
 - **Auditoria:** criação, alteração (com a reavaliação de inerente e residual), exclusão, aceite e revogação vão para a trilha encadeada.
 - **Testes:** unitários de nível, residual e validade; de banco para papéis, segregação no aceite, aceite duplicado, revogação e residual maior que o inerente.
 
+- **Dependências:** `minimatch` 11.0.25 fixado por override no `typescript-eslint` (GHSA-p9q2-3w37-w9wr, ReDoS, só em desenvolvimento).
+
 Ao atualizar uma instalação existente, rode `npx prisma migrate deploy`.
 
 ## 0.5.0 — Login corporativo e acabamento (dezembro de 2026)

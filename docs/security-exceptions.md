@@ -11,6 +11,7 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 2026-12-30 | `minimatch` 11.0.25 fixado por override (GHSA-p9q2-3w37-w9wr, média, só desenvolvimento) | Achado do OSV-Scanner no `@typescript-eslint/typescript-estree`. A versão corrigida tem menos de 7 dias, mas correção de segurança dispensa o cooldown (como nas atualizações de segurança do Dependabot); foi fixada a primeira versão corrigida, não a mais nova. Remover o override quando o `typescript-eslint` trouxer a versão corrigida. |
 | 2026-12-30 | Aceite de risco reaproveita `EVIDENCIA_AUTOAPROVACAO` | Equipes de uma pessoa só precisam aceitar riscos que elas mesmas registraram. Uma variável única evita ligar a autoaprovação de evidências sem perceber que o aceite também fica liberado (e vice-versa); cada uso vai para o log como `AUTOAPROVACAO_ACEITE_RISCO`. |
 | 2026-12-30 | Exclusão de risco apaga aceites, mas não o rastro | O ADMIN pode excluir um risco cadastrado por engano; os aceites saem junto (cascata), mas a trilha encadeada guarda a criação, os aceites e a exclusão. |
 | 2026-12-30 | MFA do Entra aceito só com evidência | O token v2 do Entra nem sempre traz `amr`; por isso o login conta como MFA apenas com `mfa` no `amr` ou quando o administrador declara `SSO_ENTRA_MFA_GARANTIDO=true` (acesso condicional exigindo MFA). Sem isso, o usuário ativa o TOTP do GRCWeb. Google sempre exige o TOTP. |
