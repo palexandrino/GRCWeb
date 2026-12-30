@@ -4,6 +4,7 @@
 // segredo em query string vazaria em logs de proxy e no histórico do navegador.
 import { NextRequest, NextResponse } from "next/server";
 import { dispararAlertas } from "@/lib/alertas";
+import { abrirAchadosDeVencidos } from "@/lib/achados-rotina";
 import { segredoCron } from "@/lib/env";
 import { iguaisTempoConstante } from "@/lib/cripto";
 import { prisma } from "@/lib/prisma";
@@ -20,11 +21,16 @@ async function executar(req: NextRequest) {
   }
 
   try {
+    // Primeiro abre os achados de vencimento, para que o alerta já os inclua
+    const achadosAbertos = await abrirAchadosDeVencidos();
     const resultado = await dispararAlertas();
     await prisma.logAtividade.create({
-      data: { acao: "CRON_ALERTAS", detalhes: `${resultado.mensagem} Controles: ${resultado.controlesAvaliados}; e-mails: ${resultado.mensagensDespachadas}.` },
+      data: {
+        acao: "CRON_ALERTAS",
+        detalhes: `${resultado.mensagem} Controles: ${resultado.controlesAvaliados}; achados abertos por vencimento: ${achadosAbertos}; e-mails: ${resultado.mensagensDespachadas}.`,
+      },
     });
-    return NextResponse.json({ success: true, ...resultado });
+    return NextResponse.json({ success: true, ...resultado, achadosAbertos });
   } catch (erro) {
     return erroInterno("cron/disparar-alertas", erro, "Falha no processamento dos alertas.");
   }

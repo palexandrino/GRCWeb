@@ -34,6 +34,7 @@ Ver `docs/security-exceptions.md` (E5 e E6) e `docs/threat-model.md`.
 ## Como trabalhar neste repositório
 
 - Blocos pequenos e incrementais. Antes de cada bloco, dizer o que vai fazer e quais arquivos vai tocar; depois, o que mudou e como testar.
+- Testes, achados e linha do tempo: regras puras em `src/lib/achados.ts` (usado também pelas telas, sem Prisma); a rotina de vencimento fica em `src/lib/achados-rotina.ts`. `TesteControle` é imutável por trigger: correção é um novo teste.
 - Riscos: regras de nível, residual e validade do aceite ficam em `src/lib/riscos.ts` (fonte única para API, tela e alertas).
 - Telas: confirmação e avisos pelo `useDialogo()` (`src/components/Dialogo.tsx`), nunca `confirm()`/`alert()`; listas com `usePaginacao` (`src/components/Paginacao.tsx`).
 - Toda regra de acesso nova ganha teste em `src/test/*.db.test.ts` (sessão simulada com `vi.mock("next-auth/jwt")`), inclusive o caso negativo.

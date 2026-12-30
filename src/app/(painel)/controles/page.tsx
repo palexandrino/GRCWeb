@@ -8,6 +8,7 @@ import autoTable from "jspdf-autotable";
 import { Chart, registerables } from "chart.js";
 import { useDialogo } from "@/components/Dialogo";
 import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
+import Link from "next/link";
 
 Chart.register(...registerables);
 
@@ -740,7 +741,7 @@ export default function ControlesPage() {
                   return (
                     <tr key={controle.id} className="hover:bg-slate-800/30 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-medium text-white">{controle.nome}</p>
+                        <Link href={`/controles/${controle.id}`} className="font-medium text-white hover:text-teal-300 hover:underline">{controle.nome}</Link>
                         {controle.descricao && <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{controle.descricao}</p>}
                       </td>
                       <td className="px-6 py-4 hidden lg:table-cell">

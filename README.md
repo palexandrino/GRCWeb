@@ -41,6 +41,9 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
 | ⚠️ **Registro de riscos** | Ativo, ameaça, probabilidade × impacto, risco inerente e residual, mapa de calor 5×5 e controles que mitigam cada risco. |
 | 🧾 **Aceite de risco com validade** | Justificativa, aprovador diferente de quem registrou o risco e data de expiração (no máximo 1 ano). Aceite vencido aparece no painel e gera alerta por e-mail; a revogação fica no histórico. |
+| 🧪 **Testes de controle** | Resultado por ciclo (passou, falhou, não testado), método e amostra, separando "tem evidência" de "o controle funciona". O responsável não testa o próprio controle e o registro é imutável no banco. |
+| 🔎 **Achados e planos de ação (CAPA)** | Teste reprovado ou controle vencido abre achado sozinho, com prazo pela severidade. Ações corretivas e preventivas com responsável e prazo; encerrar exige o plano concluído e a eficácia verificada por quem não é o responsável. |
+| 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
 | 🏢 **Login corporativo (SSO)** | Microsoft Entra ID e Google Workspace via OIDC, com perfil pelo grupo do diretório, MFA do provedor aceito e desligamento refletido no acesso. |
@@ -331,7 +334,7 @@ curl -X POST https://seu-dominio/api/cron/disparar-alertas \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-O segredo não é aceito na URL. O administrador também pode disparar os alertas pelo painel, sem conhecer o segredo.
+A mesma chamada abre um achado para cada controle vencido (no máximo um aberto por controle) e avisa os responsáveis por aceites de risco e achados perto do prazo. O segredo não é aceito na URL. O administrador também pode disparar a rotina pelo painel, sem conhecer o segredo.
 
 ### Comandos
 
@@ -375,8 +378,8 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login (v0.5.0).
 
 ### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
-- [ ] **Testes de controle** com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
-- [ ] **Achados e planos de ação (CAPA):** controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
+- [x] **Testes de controle** (v0.7.0) com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
+- [x] **Achados e planos de ação (CAPA)** (v0.7.0): controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
 - [x] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração (v0.6.0).
 - [ ] **Monitoramento contínuo pelo GovernorWeb:** cada controle pode ser ligado a uma métrica do catálogo do GovernorWeb (ex.: "administradores sem MFA = 0"). O valor coletado vira evidência automática, e o desvio do limiar abre um achado. Revisões de acesso feitas no GovernorWeb chegam como evidência de controles como ISO A.5.18 e PCI DSS 7.2.4.
 
@@ -420,7 +423,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] Telas que escondem o que o perfil não pode fazer (v0.5.0).
 - [x] Modais e notificações no lugar de `confirm()`, `prompt()` e `alert()` (v0.5.0).
 - [x] Paginação e busca nas listas de controles, requisitos, evidências e logs (v0.5.0).
-- [ ] Linha do tempo de cada controle, com todas as evidências e decisões.
+- [x] Linha do tempo de cada controle, com todas as evidências e decisões (v0.7.0).
 - [ ] Pré-visualização do arquivo dentro do painel da evidência.
 - [x] Notificação por e-mail ao remetente quando a evidência for aprovada ou rejeitada (v0.5.0).
 - [ ] Relatório de erros da importação linha a linha, com planilha para download.

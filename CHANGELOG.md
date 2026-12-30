@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — Testes de controle, achados e linha do tempo (dezembro de 2026)
+
+- **Testes de controle:** resultado (passou, falhou, não testado), método (inspeção, observação, reexecução, indagação), período testado, procedimento, amostra, conclusão e, opcionalmente, a evidência aprovada analisada. Histórico por ciclo na tela do controle. Só AUDITOR e ADMIN testam, e o responsável pelo controle não testa o próprio controle (salvo `EVIDENCIA_AUTOAPROVACAO=true`, registrado no log). O banco recusa alterar ou apagar um teste; correções entram como novo teste.
+- **Achados e planos de ação (CAPA):** teste reprovado abre achado na mesma transação; controle vencido abre achado pela rotina do agendador (índice único parcial garante um só aberto por controle, mesmo com execuções simultâneas); AUDITOR e ADMIN registram achados manuais. Prazo sugerido pela severidade (crítica 7, alta 15, média 30, baixa 60 dias). Ações corretivas e preventivas com responsável e prazo: o responsável pelo achado inclui ações e o responsável pela ação a conclui, descrevendo o que fez. Encerrar exige ao menos uma ação, todas concluídas, a verificação de eficácia descrita e alguém que não seja o responsável pelo achado. Achado encerrado não muda; só achado manual pode ser excluído.
+- **Linha do tempo do controle:** nova tela `/controles/[id]` com último teste, achados abertos, riscos que o controle mitiga e todos os eventos (evidências enviadas e decididas, testes, achados, ações concluídas, vínculos com riscos).
+- **Painel e alertas:** card de achados, aviso de achados com prazo estourado ou de severidade alta/crítica; e-mail ao responsável quando o prazo do achado chega em 7 dias ou estoura. O disparo manual do painel admin roda a mesma sequência do agendador.
+- **Reset global** passa a apagar também riscos, testes e achados.
+- **Testes:** unitários de prazos, encerramento, validação do teste e linha do tempo; de banco para independência do testador, achado automático, evidência aceita no teste, imutabilidade, permissões no plano de ação, segregação e corrida no encerramento, exclusão e rotina de vencimento concorrente.
+
+Ao atualizar uma instalação existente, rode `npx prisma migrate deploy`.
+
 ## 0.6.0 — Registro de riscos (dezembro de 2026)
 
 - **Registro de riscos:** ativo ou processo, ameaça, vulnerabilidade, categoria, responsável e próxima revisão. Probabilidade e impacto de 1 a 5, com risco inerente e residual (o residual não pode passar do inerente, conferido na API e no banco). Níveis: baixo (até 4), médio (5 a 9), alto (10 a 16) e crítico (17 a 25).

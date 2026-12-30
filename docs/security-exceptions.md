@@ -11,6 +11,8 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 2026-12-31 | Independência do teste comparada pelo e-mail do responsável | O controle guarda o responsável como e-mail, não como usuário. Um responsável com dois e-mails diferentes poderia testar o próprio controle; o risco é aceito porque o perfil de testador é restrito a AUDITOR e ADMIN e cada teste registra o autor na trilha encadeada. |
+| 2026-12-31 | Rotina de vencimento abre achado só para controles já vencidos | Controle "a vencer" ainda está no prazo; abrir achado antes do vencimento geraria ruído. O alerta por e-mail continua avisando 7 dias antes. |
 | 2026-12-30 | `minimatch` 11.0.25 fixado por override (GHSA-p9q2-3w37-w9wr, média, só desenvolvimento) | Achado do OSV-Scanner no `@typescript-eslint/typescript-estree`. A versão corrigida tem menos de 7 dias, mas correção de segurança dispensa o cooldown (como nas atualizações de segurança do Dependabot); foi fixada a primeira versão corrigida, não a mais nova. Remover o override quando o `typescript-eslint` trouxer a versão corrigida. |
 | 2026-12-30 | Aceite de risco reaproveita `EVIDENCIA_AUTOAPROVACAO` | Equipes de uma pessoa só precisam aceitar riscos que elas mesmas registraram. Uma variável única evita ligar a autoaprovação de evidências sem perceber que o aceite também fica liberado (e vice-versa); cada uso vai para o log como `AUTOAPROVACAO_ACEITE_RISCO`. |
 | 2026-12-30 | Exclusão de risco apaga aceites, mas não o rastro | O ADMIN pode excluir um risco cadastrado por engano; os aceites saem junto (cascata), mas a trilha encadeada guarda a criação, os aceites e a exclusão. |
