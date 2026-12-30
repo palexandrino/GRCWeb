@@ -63,6 +63,7 @@ model Controle {
   // Relações
   evidencias          Evidencia[]         // 1:N com Evidências
   controlesRequisitos ControleRequisito[] // Mapeamento em minúsculo sincronizado com as APIs
+  riscos              RiscoControle[]     // Riscos que este controle mitiga
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -178,6 +179,10 @@ model Usuario {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
+  riscosCriados    Risco[]       @relation("RiscoCriadoPor")
+  aceitesAprovados AceiteRisco[] @relation("AceiteAprovadoPor")
+  aceitesRevogados AceiteRisco[] @relation("AceiteRevogadoPor")
+
   @@unique([origem, idExterno])
 }
 
@@ -256,4 +261,75 @@ model DestinatarioAdicional {
   id       String   @id @default(cuid())
   email    String   @unique
   criadoEm DateTime @default(now())
+}
+
+// ============================================================
+// RISCO
+// Registro de riscos (o "R" do GRC): probabilidade × impacto em escala 1–5,
+// risco inerente (sem controles) e residual (com os controles ligados).
+// ============================================================
+model Risco {
+  id               String  @id @default(cuid())
+  titulo           String
+  descricao        String?
+  ativo            String  // Ativo ou processo afetado
+  ameaca           String
+  vulnerabilidade  String?
+  categoria        String? // Ex.: Tecnologia, Pessoas, Terceiros, Conformidade
+
+  probabilidade    Int     // Inerente, 1–5
+  impacto          Int     // Inerente, 1–5
+  probabilidadeResidual Int? // Depois dos controles, 1–5 (vazio = ainda não avaliado)
+  impactoResidual       Int?
+
+  tratamento       String  @default("MITIGAR") // MITIGAR, ACEITAR, TRANSFERIR, EVITAR
+  status           String  @default("ABERTO")  // ABERTO, EM_TRATAMENTO, ENCERRADO
+  responsavelEmail String
+  proximaRevisao   DateTime
+
+  criadoPorId String?
+  criadoPor   Usuario? @relation("RiscoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+
+  controles RiscoControle[]
+  aceites   AceiteRisco[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([status])
+}
+
+// Controles que mitigam cada risco (N:N)
+model RiscoControle {
+  riscoId    String
+  controleId String
+
+  risco    Risco    @relation(fields: [riscoId], references: [id], onDelete: Cascade)
+  controle Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  vinculadoEm DateTime @default(now())
+
+  @@id([riscoId, controleId])
+}
+
+// Aceite formal de risco: justificativa, aprovador e validade (no máximo 12 meses).
+// Não se apaga: revogar grava a data e quem revogou.
+model AceiteRisco {
+  id            String   @id @default(cuid())
+  riscoId       String
+  risco         Risco    @relation(fields: [riscoId], references: [id], onDelete: Cascade)
+  justificativa String
+  validoAte     DateTime
+
+  aprovadoPorId String?
+  aprovadoPor   Usuario? @relation("AceiteAprovadoPor", fields: [aprovadoPorId], references: [id], onDelete: SetNull)
+
+  revogadoEm     DateTime?
+  revogadoPorId  String?
+  revogadoPor    Usuario?  @relation("AceiteRevogadoPor", fields: [revogadoPorId], references: [id], onDelete: SetNull)
+  motivoRevogacao String?
+
+  criadoEm DateTime @default(now())
+
+  @@index([riscoId])
 }

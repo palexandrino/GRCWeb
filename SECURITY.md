@@ -32,6 +32,7 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Evidências | Fluxo de aprovação com segregação de funções: toda evidência entra `EM_ANALISE`, só AUDITOR ou ADMIN revisa, quem enviou não aprova o próprio envio e a troca de status é condicional (duas revisões simultâneas não passam). Só a aprovação renova o prazo do controle | `src/app/api/evidencias/[id]/revisao/route.ts` |
 | Evidências | Rejeição exige parecer; comentários e decisões ficam num histórico que não pode ser editado nem apagado pela aplicação | `src/app/api/evidencias/[id]/comentarios/route.ts` |
 | Evidências | Lista de extensões, conferência de assinatura (magic bytes), limite de 20 MB, nome interno aleatório e download com `nosniff` e CSP restritiva | `src/lib/storage.ts` |
+| Riscos | Residual nunca maior que o inerente (Zod, API e CHECK no banco); aceite só por ADMIN, com justificativa, validade de até 365 dias e sem aprovar o próprio risco; revogação com motivo, sem apagar o histórico | `src/lib/riscos.ts`, `src/app/api/riscos/` |
 | Entrada | Validação com Zod e limite de tamanho em todos os corpos de requisição; importação limitada a 5.000 linhas | `src/lib/validacao.ts`, `src/lib/sessao.ts` |
 | Segredos | Nenhum segredo no código ou no repositório; a aplicação não sobe sem `NEXTAUTH_SECRET` | `src/lib/env.ts`, `.env.example` |
 | Segredos | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; a senha do SMTP nunca volta ao navegador | `src/lib/cripto.ts` |
@@ -55,6 +56,10 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Comentar em evidências | ✓ | ✓ | ✓ |
 | Aprovar ou rejeitar evidência enviada por outra pessoa | | ✓ | ✓ |
 | Aprovar a própria evidência (só com `EVIDENCIA_AUTOAPROVACAO=true`) | | | ✓ |
+| Consultar riscos e o histórico de aceites | ✓ | ✓ | ✓ |
+| Registrar e editar riscos | | ✓ | ✓ |
+| Aceitar e revogar aceite de risco registrado por outra pessoa | | | ✓ |
+| Excluir risco | | | ✓ |
 | Excluir evidência | | | ✓ |
 | Criar, editar e excluir normas, requisitos e controles | | | ✓ |
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |

@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { aceiteVencido, nivelRisco } from "@/lib/riscos";
 
 // ------------------------------------------------------------
 // TIPOS E CONFIGURAÇÕES
@@ -24,6 +25,18 @@ type DashboardData = {
   controlesAVencer: number;
   controlesVencidos: number;
   proximosControles: Controle[];
+  totalRiscos: number;
+  riscosAltosOuCriticos: number;
+  aceitesVencidos: number;
+};
+
+type RiscoResumo = {
+  probabilidade: number;
+  impacto: number;
+  probabilidadeResidual: number | null;
+  impactoResidual: number | null;
+  status: string;
+  aceites: { validoAte: string; revogadoEm: string | null }[];
 };
 
 // CORREÇÃO VISUAL: Ajustado para disparar o alerta amarelo apenas nos últimos 7 dias
@@ -56,19 +69,30 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE] = await Promise.all([
+        const [resN, resR, resC, resE, resRi] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
           fetch("/api/evidencias"),
+          fetch("/api/riscos"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
           resE.json(),
+          resRi.json(),
         ]);
+
+        // Riscos em aberto pelo nível atual (residual, se avaliado; senão, inerente)
+        const listaRiscos: RiscoResumo[] = (jsonRi.data || []).filter((r: RiscoResumo) => r.status !== "ENCERRADO");
+        const riscosAltosOuCriticos = listaRiscos.filter((r) => {
+          const p = r.probabilidadeResidual ?? r.probabilidade;
+          const i = r.impactoResidual ?? r.impacto;
+          return nivelRisco(p, i).pontuacao >= 10;
+        }).length;
+        const aceitesVencidos = listaRiscos.filter((r) => aceiteVencido(r.aceites)).length;
 
         const listaControles: Controle[] = jsonC.data || [];
 
@@ -94,6 +118,9 @@ export default function DashboardPage() {
           controlesAVencer: aVencer,
           controlesVencidos: vencidos,
           proximosControles: listaControles.slice(0, 5),
+          totalRiscos: listaRiscos.length,
+          riscosAltosOuCriticos,
+          aceitesVencidos,
         });
       } catch (error) {
         console.error("Erro ao montar o dashboard:", error);
@@ -120,7 +147,7 @@ export default function DashboardPage() {
     <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
       
       {/* NAVEGAÇÃO RÁPIDA ATRAVÉS DE LINKS */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Link href="/normas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📚 Frameworks</span>
           <span className="text-xs font-mono text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-900/40">{data?.totalNormas}</span>
@@ -137,7 +164,31 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📎 Evidências</span>
           <span className="text-xs font-mono text-sky-400 bg-sky-950/50 px-1.5 py-0.5 rounded border border-sky-900/40">{data?.totalEvidencias}</span>
         </Link>
+        <Link href="/riscos" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">⚠️ Riscos</span>
+          <span className="text-xs font-mono text-rose-400 bg-rose-950/50 px-1.5 py-0.5 rounded border border-rose-900/40">{data?.totalRiscos}</span>
+        </Link>
       </section>
+
+      {/* RISCOS QUE PEDEM ATENÇÃO */}
+      {((data?.riscosAltosOuCriticos ?? 0) > 0 || (data?.aceitesVencidos ?? 0) > 0) && (
+        <Link
+          href="/riscos"
+          className="flex items-center justify-between gap-4 rounded-xl border border-rose-800/50 bg-rose-950/20 hover:bg-rose-950/30 px-5 py-4 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl" aria-hidden>⚠️</span>
+            <div>
+              <p className="text-sm font-semibold text-rose-200">
+                {data?.riscosAltosOuCriticos} {data?.riscosAltosOuCriticos === 1 ? "risco alto ou crítico" : "riscos altos ou críticos"} em aberto
+                {(data?.aceitesVencidos ?? 0) > 0 && ` · ${data?.aceitesVencidos} ${data?.aceitesVencidos === 1 ? "aceite vencido" : "aceites vencidos"}`}
+              </p>
+              <p className="text-xs text-rose-300/70">Nível pelo risco residual quando já avaliado. Aceite vencido precisa ser renovado ou o risco volta a ser tratado.</p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-rose-300 whitespace-nowrap">Ver riscos →</span>
+        </Link>
+      )}
 
       {/* FILA DE REVISÃO */}
       {(data?.evidenciasEmAnalise ?? 0) > 0 && (

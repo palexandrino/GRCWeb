@@ -11,6 +11,8 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | Data | Decisão | Motivo |
 | --- | --- | --- |
+| 2026-12-30 | Aceite de risco reaproveita `EVIDENCIA_AUTOAPROVACAO` | Equipes de uma pessoa só precisam aceitar riscos que elas mesmas registraram. Uma variável única evita ligar a autoaprovação de evidências sem perceber que o aceite também fica liberado (e vice-versa); cada uso vai para o log como `AUTOAPROVACAO_ACEITE_RISCO`. |
+| 2026-12-30 | Exclusão de risco apaga aceites, mas não o rastro | O ADMIN pode excluir um risco cadastrado por engano; os aceites saem junto (cascata), mas a trilha encadeada guarda a criação, os aceites e a exclusão. |
 | 2026-12-30 | MFA do Entra aceito só com evidência | O token v2 do Entra nem sempre traz `amr`; por isso o login conta como MFA apenas com `mfa` no `amr` ou quando o administrador declara `SSO_ENTRA_MFA_GARANTIDO=true` (acesso condicional exigindo MFA). Sem isso, o usuário ativa o TOTP do GRCWeb. Google sempre exige o TOTP. |
 | 2026-12-30 | Desligamento pelo SSO vale no próximo login | O GRCWeb não consulta o diretório a cada requisição (seria preciso permissão de leitura no Graph). A sessão dura no máximo 8 horas; para corte imediato, o administrador exclui o usuário no GRCWeb. |
 | 2026-12-29 | Exceção E1 encerrada: MFA obrigatório para todos os perfis | Sem MFA ativo, o proxy só abre a tela de ativação e `exigirSessao` devolve 403 (`MFA_OBRIGATORIO`). O usuário não desativa o próprio MFA; o administrador redefine. Coberto por testes de banco. |

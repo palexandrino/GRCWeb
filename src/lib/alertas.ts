@@ -1,12 +1,13 @@
 // src/lib/alertas.ts
 //
-// Motor de alertas por e-mail de controles vencidos ou próximos do vencimento.
+// Motor de alertas por e-mail: controles vencidos ou próximos do vencimento e aceites de risco
+// que vencem nos próximos 7 dias (ou venceram na última semana sem renovação).
 // Usado pelo cron (com CRON_SECRET) e pelo disparo manual do painel admin (com sessão ADMIN).
 import { prisma } from "./prisma";
 import { escaparHtml } from "./html";
 import { obterMensageiro } from "./email";
 
-export type ResultadoAlertas = { mensagem: string; controlesAvaliados: number; mensagensDespachadas: number };
+export type ResultadoAlertas = { mensagem: string; controlesAvaliados: number; mensagensDespachadas: number; aceitesAvaliados?: number };
 
 function corpoEmail(nome: string, descricao: string | null, prazo: Date, diasRestantes: number): { assunto: string; html: string } {
   const vencido = diasRestantes < 0;
@@ -44,6 +45,31 @@ function corpoEmail(nome: string, descricao: string | null, prazo: Date, diasRes
   };
 }
 
+function corpoEmailAceite(titulo: string, validoAte: Date, diasRestantes: number): { assunto: string; html: string } {
+  const vencido = diasRestantes < 0;
+  const cor = vencido ? "#dc2626" : "#ea580c";
+  const tituloSeguro = escaparHtml(titulo);
+  const tituloAssunto = titulo.replace(/[\r\n]+/g, " ").slice(0, 120);
+  const dias = Math.abs(diasRestantes);
+  return {
+    assunto: vencido ? `GRCWeb: aceite de risco vencido (${tituloAssunto})` : `GRCWeb: aceite de risco vence em breve (${tituloAssunto})`,
+    html: `
+      <div style="font-family:sans-serif;max-width:600px;color:#1e293b;line-height:1.6;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+        <div style="background-color:${cor};padding:16px;text-align:center">
+          <h2 style="color:#ffffff;margin:0;font-size:18px">${vencido ? "Aceite de risco vencido" : "Aceite de risco vencendo"}</h2>
+        </div>
+        <div style="padding:24px;background-color:#ffffff">
+          <div style="border-left:4px solid ${cor};padding:12px 15px;margin:0 0 20px 0;background:#f8fafc">
+            <p style="margin:0 0 8px 0"><strong>Risco:</strong> ${tituloSeguro}</p>
+            <p style="margin:0"><strong>Aceite válido até:</strong> ${validoAte.toLocaleDateString("pt-BR")} (${vencido ? `vencido há ${dias} ${dias === 1 ? "dia" : "dias"}` : `faltam ${dias} ${dias === 1 ? "dia" : "dias"}`})</p>
+          </div>
+          <p>Renove o aceite com nova justificativa ou volte a tratar o risco no GRCWeb.</p>
+          <p style="font-size:11px;color:#94a3b8;text-align:center;margin-top:30px">Mensagem automática do GRCWeb.</p>
+        </div>
+      </div>`,
+  };
+}
+
 export async function dispararAlertas(): Promise<ResultadoAlertas> {
   const mensageiro = await obterMensageiro();
   if (!mensageiro) {
@@ -56,8 +82,19 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
   limite.setDate(hoje.getDate() + 7);
 
   const controles = await prisma.controle.findMany({ where: { proximaRevisao: { lte: limite } }, orderBy: { proximaRevisao: "asc" } });
-  if (controles.length === 0) {
-    return { mensagem: "Nenhum controle vencido ou vencendo nos próximos 7 dias.", controlesAvaliados: 0, mensagensDespachadas: 0 };
+
+  // Aceites não revogados que vencem nos próximos 7 dias ou venceram na última semana
+  const semanaPassada = new Date(hoje);
+  semanaPassada.setDate(hoje.getDate() - 7);
+  const aceites = await prisma.aceiteRisco.findMany({
+    where: { revogadoEm: null, validoAte: { gte: semanaPassada, lte: limite }, risco: { status: { not: "ENCERRADO" } } },
+    include: { risco: { select: { titulo: true, responsavelEmail: true, aceites: { select: { validoAte: true, revogadoEm: true } } } } },
+  });
+  // Já renovado (há outro aceite vigente além do que vence)? Não avisa.
+  const aceitesParaAvisar = aceites.filter((a) => !a.risco.aceites.some((o) => !o.revogadoEm && o.validoAte.getTime() > a.validoAte.getTime()));
+
+  if (controles.length === 0 && aceitesParaAvisar.length === 0) {
+    return { mensagem: "Nenhum controle ou aceite de risco vencido ou vencendo nos próximos 7 dias.", controlesAvaliados: 0, mensagensDespachadas: 0, aceitesAvaliados: 0 };
   }
 
   const adicionais = (await prisma.destinatarioAdicional.findMany({ select: { email: true } })).map((a) => a.email.trim().toLowerCase());
@@ -84,5 +121,22 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
     }
   }
 
-  return { mensagem: "Processamento concluído.", controlesAvaliados: controles.length, mensagensDespachadas: enviados };
+  for (const aceite of aceitesParaAvisar) {
+    const destino = aceite.risco.responsavelEmail?.trim().toLowerCase();
+    if (!destino) continue;
+    const prazo = new Date(aceite.validoAte);
+    prazo.setHours(0, 0, 0, 0);
+    const diasRestantes = Math.ceil((prazo.getTime() - hoje.getTime()) / 86_400_000);
+    const { assunto, html } = corpoEmailAceite(aceite.risco.titulo, prazo, diasRestantes);
+    try {
+      for (const para of [destino, ...adicionais.filter((e) => e !== destino)]) {
+        await mensageiro.enviar(para, assunto, html);
+      }
+      enviados++;
+    } catch (erro) {
+      console.error(`[alertas] falha ao enviar o alerta do aceite ${aceite.id}:`, erro instanceof Error ? erro.message : erro);
+    }
+  }
+
+  return { mensagem: "Processamento concluído.", controlesAvaliados: controles.length, mensagensDespachadas: enviados, aceitesAvaliados: aceitesParaAvisar.length };
 }

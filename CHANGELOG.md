@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 — Registro de riscos (dezembro de 2026)
+
+- **Registro de riscos:** ativo ou processo, ameaça, vulnerabilidade, categoria, responsável e próxima revisão. Probabilidade e impacto de 1 a 5, com risco inerente e residual (o residual não pode passar do inerente, conferido na API e no banco). Níveis: baixo (até 4), médio (5 a 9), alto (10 a 16) e crítico (17 a 25).
+- **Mapa de calor 5×5** com visão inerente ou residual; clicar numa célula filtra a lista.
+- **Riscos ligados aos controles** que os mitigam (N:N).
+- **Aceite de risco com validade:** justificativa obrigatória e validade de até 365 dias. Só ADMIN aceita, e quem registrou o risco não aprova o aceite dele (salvo `EVIDENCIA_AUTOAPROVACAO=true`, registrado no log como autoaprovação). Um aceite vigente por vez. A revogação exige motivo, fica no histórico e devolve o risco para mitigação.
+- **Painel e alertas:** novo card de riscos, aviso de riscos altos ou críticos e de aceites vencidos; o alerta por e-mail passa a avisar o responsável quando um aceite vence em 7 dias ou venceu sem renovação.
+- **Auditoria:** criação, alteração (com a reavaliação de inerente e residual), exclusão, aceite e revogação vão para a trilha encadeada.
+- **Testes:** unitários de nível, residual e validade; de banco para papéis, segregação no aceite, aceite duplicado, revogação e residual maior que o inerente.
+
+Ao atualizar uma instalação existente, rode `npx prisma migrate deploy`.
+
 ## 0.5.0 — Login corporativo e acabamento (dezembro de 2026)
 
 - **Login corporativo (SSO):** Microsoft Entra ID e Google Workspace via OIDC. No Entra, só o tenant configurado entra, o perfil vem dos grupos do diretório a cada login (mudança de perfil encerra as sessões antigas) e um grupo de acesso pode restringir quem entra. No Google, só e-mail verificado e domínio do Workspace permitido. Conta local com o mesmo e-mail é vinculada no primeiro login e deixa de entrar por senha. Roteiro de configuração em `docs/sso.md`.
