@@ -39,6 +39,8 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | ✅ **Aprovação com segregação de funções** | Toda evidência entra *Em análise* e só passa a valer depois que um auditor aprova. Quem envia não aprova o próprio envio, e a rejeição exige parecer. |
 | 💬 **Contexto e conversa por evidência** | Quem envia explica o que o arquivo comprova e o período coberto. Remetente e revisor conversam num histórico que guarda também as decisões. |
 | 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
+| ⚠️ **Registro de riscos** | Ativo, ameaça, probabilidade × impacto, risco inerente e residual, mapa de calor 5×5 e controles que mitigam cada risco. |
+| 🧾 **Aceite de risco com validade** | Justificativa, aprovador diferente de quem registrou o risco e data de expiração (no máximo 1 ano). Aceite vencido aparece no painel e gera alerta por e-mail; a revogação fica no histórico. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
 | 🏢 **Login corporativo (SSO)** | Microsoft Entra ID e Google Workspace via OIDC, com perfil pelo grupo do diretório, MFA do provedor aceito e desligamento refletido no acesso. |
@@ -375,7 +377,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 ### 🧪 Fase 3 — Testes de controle, achados e integração com o GovernorWeb
 - [ ] **Testes de controle** com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
 - [ ] **Achados e planos de ação (CAPA):** controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
-- [ ] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração.
+- [x] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração (v0.6.0).
 - [ ] **Monitoramento contínuo pelo GovernorWeb:** cada controle pode ser ligado a uma métrica do catálogo do GovernorWeb (ex.: "administradores sem MFA = 0"). O valor coletado vira evidência automática, e o desvio do limiar abre um achado. Revisões de acesso feitas no GovernorWeb chegam como evidência de controles como ISO A.5.18 e PCI DSS 7.2.4.
 
 ### 🤖 Fase 4 — Agente de IA para pré-avaliação
@@ -384,7 +386,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
 
 ### 🧭 Fase 5 — GRC completo
-- [ ] **Registro de riscos (o "R" do GRC):** ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
+- [x] **Registro de riscos (o "R" do GRC)** (v0.6.0): ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
 - [ ] **Gestão de políticas:** versões, aprovação, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
 - [ ] **Declaração de Aplicabilidade (SoA) e análise de gap** por norma, com exportação em PDF e Excel.
 - [ ] **Área do auditor externo:** acesso temporário restrito a uma auditoria, com pedidos de evidência e amostragem.
