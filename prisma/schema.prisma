@@ -63,6 +63,8 @@ model Controle {
   // Relações
   evidencias          Evidencia[]         // 1:N com Evidências
   controlesRequisitos ControleRequisito[] // Mapeamento em minúsculo sincronizado com as APIs
+  testes              TesteControle[]
+  achados             Achado[]
   riscos              RiscoControle[]     // Riscos que este controle mitiga
 
   criadoEm     DateTime @default(now())
@@ -112,6 +114,7 @@ model Evidencia {
   controle   Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
 
   comentarios ComentarioEvidencia[]
+  testes      TesteControle[]
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -182,6 +185,10 @@ model Usuario {
   riscosCriados    Risco[]       @relation("RiscoCriadoPor")
   aceitesAprovados AceiteRisco[] @relation("AceiteAprovadoPor")
   aceitesRevogados AceiteRisco[] @relation("AceiteRevogadoPor")
+  testesExecutados TesteControle[] @relation("TesteExecutadoPor")
+  achadosCriados   Achado[]        @relation("AchadoCriadoPor")
+  achadosEncerrados Achado[]       @relation("AchadoEncerradoPor")
+  acoesConcluidas  AcaoAchado[]    @relation("AcaoConcluidaPor")
 
   @@unique([origem, idExterno])
 }
@@ -292,6 +299,7 @@ model Risco {
 
   controles RiscoControle[]
   aceites   AceiteRisco[]
+  achados   Achado[]
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -332,4 +340,88 @@ model AceiteRisco {
   criadoEm DateTime @default(now())
 
   @@index([riscoId])
+}
+
+// ============================================================
+// TESTE DE CONTROLE
+// Separa "tem evidência" de "o controle funciona". Registro imutável pela aplicação.
+// ============================================================
+model TesteControle {
+  id            String   @id @default(cuid())
+  controleId    String
+  controle      Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  resultado     String   // PASSOU, FALHOU, NAO_TESTADO
+  metodo        String   // INSPECAO, OBSERVACAO, REEXECUCAO, INDAGACAO
+  periodoInicio DateTime // Período avaliado (ciclo do teste)
+  periodoFim    DateTime
+  procedimento  String   // O que foi feito
+  amostra       String?  // Tamanho e critério da amostra
+  conclusao     String
+
+  evidenciaId   String?
+  evidencia     Evidencia? @relation(fields: [evidenciaId], references: [id], onDelete: SetNull)
+
+  executadoPorId String?
+  executadoPor   Usuario? @relation("TesteExecutadoPor", fields: [executadoPorId], references: [id], onDelete: SetNull)
+
+  achado   Achado?
+  criadoEm DateTime @default(now())
+
+  @@index([controleId, criadoEm])
+}
+
+// ============================================================
+// ACHADO E PLANO DE AÇÃO (CAPA)
+// Aberto por teste reprovado, por controle vencido ou manualmente.
+// ============================================================
+model Achado {
+  id               String    @id @default(cuid())
+  titulo           String
+  descricao        String?
+  severidade       String    // BAIXA, MEDIA, ALTA, CRITICA
+  origem           String    // TESTE, VENCIMENTO, MANUAL
+  status           String    @default("ABERTO") // ABERTO, EM_TRATAMENTO, ENCERRADO
+  causaRaiz        String?
+  responsavelEmail String
+  prazo            DateTime
+
+  controleId String?
+  controle   Controle? @relation(fields: [controleId], references: [id], onDelete: SetNull)
+  testeId    String?   @unique
+  teste      TesteControle? @relation(fields: [testeId], references: [id], onDelete: SetNull)
+  riscoId    String?
+  risco      Risco?    @relation(fields: [riscoId], references: [id], onDelete: SetNull)
+
+  criadoPorId    String?
+  criadoPor      Usuario?  @relation("AchadoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  encerradoPorId String?
+  encerradoPor   Usuario?  @relation("AchadoEncerradoPor", fields: [encerradoPorId], references: [id], onDelete: SetNull)
+  encerradoEm    DateTime?
+  conclusao      String?   // Como a eficácia da correção foi verificada
+
+  acoes AcaoAchado[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([status, prazo])
+  @@index([controleId])
+}
+
+model AcaoAchado {
+  id               String    @id @default(cuid())
+  achadoId         String
+  achado           Achado    @relation(fields: [achadoId], references: [id], onDelete: Cascade)
+  tipo             String    // CORRETIVA, PREVENTIVA
+  descricao        String
+  responsavelEmail String
+  prazo            DateTime
+  concluidaEm      DateTime?
+  concluidaPorId   String?
+  concluidaPor     Usuario?  @relation("AcaoConcluidaPor", fields: [concluidaPorId], references: [id], onDelete: SetNull)
+  observacao       String?   // O que foi feito ao concluir
+  criadoEm         DateTime  @default(now())
+
+  @@index([achadoId])
 }

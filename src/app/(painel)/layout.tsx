@@ -16,6 +16,7 @@ const TITULOS_ROTAS: Record<string, string> = {
   "/controles": "Controles de Segurança · GRCWeb",
   "/evidencias": "Repositório de Evidências · GRCWeb",
   "/riscos": "Registro de Riscos · GRCWeb",
+  "/achados": "Achados e Planos de Ação · GRCWeb",
   "/admin": "Painel de Controle de TI · GRCWeb",
 };
 
@@ -32,6 +33,8 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     // Caso contrário, faz um tratamento estético (ex: /normas/nova -> "Normas · GRCWeb")
     if (TITULOS_ROTAS[pathname]) {
       document.title = TITULOS_ROTAS[pathname];
+    } else if (pathname.startsWith("/controles/")) {
+      document.title = "Controle · GRCWeb";
     } else {
       // Cria um título dinâmico para sub-rotas pegando a primeira palavra relevante
       const segmento = pathname.split("/")[1];

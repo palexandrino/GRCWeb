@@ -1,13 +1,14 @@
 // src/lib/alertas.ts
 //
 // Motor de alertas por e-mail: controles vencidos ou próximos do vencimento e aceites de risco
-// que vencem nos próximos 7 dias (ou venceram na última semana sem renovação).
+// que vencem nos próximos 7 dias (ou venceram na última semana sem renovação), e achados com prazo
+// nos próximos 7 dias ou estourado.
 // Usado pelo cron (com CRON_SECRET) e pelo disparo manual do painel admin (com sessão ADMIN).
 import { prisma } from "./prisma";
 import { escaparHtml } from "./html";
 import { obterMensageiro } from "./email";
 
-export type ResultadoAlertas = { mensagem: string; controlesAvaliados: number; mensagensDespachadas: number; aceitesAvaliados?: number };
+export type ResultadoAlertas = { mensagem: string; controlesAvaliados: number; mensagensDespachadas: number; aceitesAvaliados?: number; achadosAvaliados?: number };
 
 function corpoEmail(nome: string, descricao: string | null, prazo: Date, diasRestantes: number): { assunto: string; html: string } {
   const vencido = diasRestantes < 0;
@@ -70,6 +71,32 @@ function corpoEmailAceite(titulo: string, validoAte: Date, diasRestantes: number
   };
 }
 
+function corpoEmailAchado(titulo: string, severidade: string, prazo: Date, diasRestantes: number, pendentes: number): { assunto: string; html: string } {
+  const vencido = diasRestantes < 0;
+  const cor = vencido ? "#dc2626" : "#ea580c";
+  const dias = Math.abs(diasRestantes);
+  const tituloAssunto = titulo.replace(/[\r\n]+/g, " ").slice(0, 120);
+  return {
+    assunto: vencido ? `GRCWeb: achado com prazo estourado (${tituloAssunto})` : `GRCWeb: prazo de achado próximo (${tituloAssunto})`,
+    html: `
+      <div style="font-family:sans-serif;max-width:600px;color:#1e293b;line-height:1.6;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+        <div style="background-color:${cor};padding:16px;text-align:center">
+          <h2 style="color:#ffffff;margin:0;font-size:18px">${vencido ? "Achado com prazo estourado" : "Prazo de achado próximo"}</h2>
+        </div>
+        <div style="padding:24px;background-color:#ffffff">
+          <div style="border-left:4px solid ${cor};padding:12px 15px;margin:0 0 20px 0;background:#f8fafc">
+            <p style="margin:0 0 8px 0"><strong>Achado:</strong> ${escaparHtml(titulo)}</p>
+            <p style="margin:0 0 8px 0"><strong>Severidade:</strong> ${escaparHtml(severidade)}</p>
+            <p style="margin:0 0 8px 0"><strong>Ações pendentes:</strong> ${pendentes}</p>
+            <p style="margin:0"><strong>Prazo:</strong> ${prazo.toLocaleDateString("pt-BR")} (${vencido ? `${dias} ${dias === 1 ? "dia" : "dias"} de atraso` : `faltam ${dias} ${dias === 1 ? "dia" : "dias"}`})</p>
+          </div>
+          <p>Atualize o plano de ação no GRCWeb.</p>
+          <p style="font-size:11px;color:#94a3b8;text-align:center;margin-top:30px">Mensagem automática do GRCWeb.</p>
+        </div>
+      </div>`,
+  };
+}
+
 export async function dispararAlertas(): Promise<ResultadoAlertas> {
   const mensageiro = await obterMensageiro();
   if (!mensageiro) {
@@ -93,8 +120,19 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
   // Já renovado (há outro aceite vigente além do que vence)? Não avisa.
   const aceitesParaAvisar = aceites.filter((a) => !a.risco.aceites.some((o) => !o.revogadoEm && o.validoAte.getTime() > a.validoAte.getTime()));
 
-  if (controles.length === 0 && aceitesParaAvisar.length === 0) {
-    return { mensagem: "Nenhum controle ou aceite de risco vencido ou vencendo nos próximos 7 dias.", controlesAvaliados: 0, mensagensDespachadas: 0, aceitesAvaliados: 0 };
+  const achados = await prisma.achado.findMany({
+    where: { status: { not: "ENCERRADO" }, prazo: { lte: limite } },
+    include: { acoes: { select: { concluidaEm: true } } },
+  });
+
+  if (controles.length === 0 && aceitesParaAvisar.length === 0 && achados.length === 0) {
+    return {
+      mensagem: "Nenhum controle, aceite de risco ou achado vencido ou vencendo nos próximos 7 dias.",
+      controlesAvaliados: 0,
+      mensagensDespachadas: 0,
+      aceitesAvaliados: 0,
+      achadosAvaliados: 0,
+    };
   }
 
   const adicionais = (await prisma.destinatarioAdicional.findMany({ select: { email: true } })).map((a) => a.email.trim().toLowerCase());
@@ -138,5 +176,29 @@ export async function dispararAlertas(): Promise<ResultadoAlertas> {
     }
   }
 
-  return { mensagem: "Processamento concluído.", controlesAvaliados: controles.length, mensagensDespachadas: enviados, aceitesAvaliados: aceitesParaAvisar.length };
+  for (const achado of achados) {
+    const destino = achado.responsavelEmail?.trim().toLowerCase();
+    if (!destino) continue;
+    const prazo = new Date(achado.prazo);
+    prazo.setHours(0, 0, 0, 0);
+    const diasRestantes = Math.ceil((prazo.getTime() - hoje.getTime()) / 86_400_000);
+    const pendentes = achado.acoes.filter((a) => !a.concluidaEm).length;
+    const { assunto, html } = corpoEmailAchado(achado.titulo, achado.severidade, prazo, diasRestantes, pendentes);
+    try {
+      for (const para of [destino, ...adicionais.filter((e) => e !== destino)]) {
+        await mensageiro.enviar(para, assunto, html);
+      }
+      enviados++;
+    } catch (erro) {
+      console.error(`[alertas] falha ao enviar o alerta do achado ${achado.id}:`, erro instanceof Error ? erro.message : erro);
+    }
+  }
+
+  return {
+    mensagem: "Processamento concluído.",
+    controlesAvaliados: controles.length,
+    mensagensDespachadas: enviados,
+    aceitesAvaliados: aceitesParaAvisar.length,
+    achadosAvaliados: achados.length,
+  };
 }

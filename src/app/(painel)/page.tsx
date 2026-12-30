@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { aceiteVencido, nivelRisco } from "@/lib/riscos";
+import { prazoVencido } from "@/lib/achados";
 
 // ------------------------------------------------------------
 // TIPOS E CONFIGURAÇÕES
@@ -28,7 +29,12 @@ type DashboardData = {
   totalRiscos: number;
   riscosAltosOuCriticos: number;
   aceitesVencidos: number;
+  achadosAbertos: number;
+  achadosAtrasados: number;
+  achadosCriticos: number;
 };
+
+type AchadoResumo = { status: string; prazo: string; severidade: string };
 
 type RiscoResumo = {
   probabilidade: number;
@@ -69,21 +75,25 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE, resRi] = await Promise.all([
+        const [resN, resR, resC, resE, resRi, resA] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
           fetch("/api/evidencias"),
           fetch("/api/riscos"),
+          fetch("/api/achados"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE, jsonRi] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
           resE.json(),
           resRi.json(),
+          resA.json(),
         ]);
+
+        const achadosAbertos: AchadoResumo[] = (jsonA.data || []).filter((a: AchadoResumo) => a.status !== "ENCERRADO");
 
         // Riscos em aberto pelo nível atual (residual, se avaliado; senão, inerente)
         const listaRiscos: RiscoResumo[] = (jsonRi.data || []).filter((r: RiscoResumo) => r.status !== "ENCERRADO");
@@ -121,6 +131,9 @@ export default function DashboardPage() {
           totalRiscos: listaRiscos.length,
           riscosAltosOuCriticos,
           aceitesVencidos,
+          achadosAbertos: achadosAbertos.length,
+          achadosAtrasados: achadosAbertos.filter((a) => prazoVencido(a)).length,
+          achadosCriticos: achadosAbertos.filter((a) => a.severidade === "CRITICA" || a.severidade === "ALTA").length,
         });
       } catch (error) {
         console.error("Erro ao montar o dashboard:", error);
@@ -147,7 +160,7 @@ export default function DashboardPage() {
     <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
       
       {/* NAVEGAÇÃO RÁPIDA ATRAVÉS DE LINKS */}
-      <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <Link href="/normas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📚 Frameworks</span>
           <span className="text-xs font-mono text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-900/40">{data?.totalNormas}</span>
@@ -168,7 +181,31 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">⚠️ Riscos</span>
           <span className="text-xs font-mono text-rose-400 bg-rose-950/50 px-1.5 py-0.5 rounded border border-rose-900/40">{data?.totalRiscos}</span>
         </Link>
+        <Link href="/achados" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">🔎 Achados</span>
+          <span className="text-xs font-mono text-amber-400 bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-900/40">{data?.achadosAbertos}</span>
+        </Link>
       </section>
+
+      {/* ACHADOS QUE PEDEM ATENÇÃO */}
+      {((data?.achadosAtrasados ?? 0) > 0 || (data?.achadosCriticos ?? 0) > 0) && (
+        <Link
+          href="/achados"
+          className="flex items-center justify-between gap-4 rounded-xl border border-amber-800/50 bg-amber-950/20 hover:bg-amber-950/30 px-5 py-4 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl" aria-hidden>🔎</span>
+            <div>
+              <p className="text-sm font-semibold text-amber-200">
+                {data?.achadosAtrasados} {data?.achadosAtrasados === 1 ? "achado com prazo estourado" : "achados com prazo estourado"}
+                {(data?.achadosCriticos ?? 0) > 0 && ` · ${data?.achadosCriticos} de severidade alta ou crítica`}
+              </p>
+              <p className="text-xs text-amber-300/70">Teste reprovado e controle vencido abrem achado sozinhos. O encerramento exige o plano de ação concluído.</p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-amber-300 whitespace-nowrap">Ver achados →</span>
+        </Link>
+      )}
 
       {/* RISCOS QUE PEDEM ATENÇÃO */}
       {((data?.riscosAltosOuCriticos ?? 0) > 0 || (data?.aceitesVencidos ?? 0) > 0) && (

@@ -33,6 +33,8 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Evidências | Rejeição exige parecer; comentários e decisões ficam num histórico que não pode ser editado nem apagado pela aplicação | `src/app/api/evidencias/[id]/comentarios/route.ts` |
 | Evidências | Lista de extensões, conferência de assinatura (magic bytes), limite de 20 MB, nome interno aleatório e download com `nosniff` e CSP restritiva | `src/lib/storage.ts` |
 | Riscos | Residual nunca maior que o inerente (Zod, API e CHECK no banco); aceite só por ADMIN, com justificativa, validade de até 365 dias e sem aprovar o próprio risco; revogação com motivo, sem apagar o histórico | `src/lib/riscos.ts`, `src/app/api/riscos/` |
+| Testes de controle | Só AUDITOR e ADMIN testam; o responsável pelo controle não testa o próprio controle; teste imutável por trigger no banco; evidência do teste precisa ser do controle e aprovada | `src/app/api/controles/[id]/testes/route.ts`, migração `20261231120000_testes_e_achados` |
+| Achados | Teste reprovado e controle vencido abrem achado sozinhos (índice único parcial evita duplicata); encerramento com plano concluído, eficácia descrita e sem o responsável encerrar o próprio achado; achado de teste ou vencimento não pode ser excluído | `src/lib/achados.ts`, `src/app/api/achados/` |
 | Entrada | Validação com Zod e limite de tamanho em todos os corpos de requisição; importação limitada a 5.000 linhas | `src/lib/validacao.ts`, `src/lib/sessao.ts` |
 | Segredos | Nenhum segredo no código ou no repositório; a aplicação não sobe sem `NEXTAUTH_SECRET` | `src/lib/env.ts`, `.env.example` |
 | Segredos | Semente do MFA e senha do SMTP cifradas com AES-256-GCM; a senha do SMTP nunca volta ao navegador | `src/lib/cripto.ts` |
@@ -60,6 +62,11 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 | Registrar e editar riscos | | ✓ | ✓ |
 | Aceitar e revogar aceite de risco registrado por outra pessoa | | | ✓ |
 | Excluir risco | | | ✓ |
+| Consultar achados, testes e a linha do tempo dos controles | ✓ | ✓ | ✓ |
+| Incluir ações no achado de que é responsável e concluir as próprias ações | ✓ | ✓ | ✓ |
+| Registrar teste de controle de que não é responsável | | ✓ | ✓ |
+| Registrar, editar e encerrar achado de que não é responsável | | ✓ | ✓ |
+| Excluir achado registrado manualmente | | | ✓ |
 | Excluir evidência | | | ✓ |
 | Criar, editar e excluir normas, requisitos e controles | | | ✓ |
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
