@@ -38,7 +38,7 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 🔗 **Cross-walking de normas** | Um controle atende a vários requisitos de normas diferentes (relação N:N). Uma evidência comprova todos de uma vez. |
 | ✅ **Aprovação com segregação de funções** | Toda evidência entra *Em análise* e só passa a valer depois que um auditor aprova. Quem envia não aprova o próprio envio, e a rejeição exige parecer. |
 | 💬 **Contexto e conversa por evidência** | Quem envia explica o que o arquivo comprova e o período coberto. Remetente e revisor conversam num histórico que guarda também as decisões. |
-| 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram sozinhas, e o histórico fica preservado. |
+| 📎 **Evidências com ciclo de vida** | A aprovação substitui a evidência vigente e renova o prazo do controle. Evidências de controles vencidos expiram pela rotina do agendador, com registro na trilha, e o histórico fica preservado. |
 | ⚠️ **Registro de riscos** | Ativo, ameaça, probabilidade × impacto, risco inerente e residual, mapa de calor 5×5 e controles que mitigam cada risco. |
 | 🧾 **Aceite de risco com validade** | Justificativa, aprovador diferente de quem registrou o risco e data de expiração (no máximo 1 ano). Aceite vencido aparece no painel e gera alerta por e-mail; a revogação fica no histórico. |
 | 🧪 **Testes de controle** | Resultado por ciclo (passou, falhou, não testado), método e amostra, separando "tem evidência" de "o controle funciona". O responsável não testa o próprio controle e o registro é imutável no banco. |
@@ -218,7 +218,7 @@ flowchart LR
 2. **Controle:** descrição, responsável, periodicidade de revisão em dias e vínculo com um ou mais requisitos.
 3. **Envio:** o dono do controle envia o arquivo, explica o que ele comprova e informa o período. A evidência entra como **Em análise** e ainda não mexe no prazo do controle.
 4. **Revisão:** um AUDITOR ou ADMIN, que não seja quem enviou, aprova ou rejeita. A aprovação torna a evidência **Aprovada**, marca a anterior como **Substituída** e renova a próxima revisão do controle. A rejeição exige parecer e volta para o remetente pelo histórico.
-5. **Vencimento:** se o prazo passa sem nova evidência aprovada, o controle aparece como vencido no painel, a evidência vigente é marcada como **Expirada** e o alerta é disparado.
+5. **Vencimento:** se o prazo passa sem nova evidência aprovada, o controle aparece como vencido no painel, a rotina do agendador marca a evidência vigente como **Expirada** (com registro na trilha de auditoria) e o alerta é disparado.
 
 ### Teste, achado e risco
 
@@ -484,7 +484,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] **Proteção contra CSRF:** rotas de escrita só aceitam requisições da própria origem (v0.4.0).
 - [ ] **Âncora externa da cadeia:** publicar o último hash num armazenamento imutável.
 - [ ] **Camada de serviços** (`src/server/services`) separando as regras de negócio das rotas.
-- [ ] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura.
+- [x] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura (v0.7.2).
 - [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.
 
 ### 🎨 Experiência de uso

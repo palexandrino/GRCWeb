@@ -10,7 +10,8 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import bcrypt from "bcrypt";
 
 if (!process.env.DATABASE_URL) throw new Error("Defina DATABASE_URL.");
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+// Sessão em UTC, como na aplicação (ver src/lib/prisma.ts).
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, options: "-c TimeZone=UTC" }) });
 
 async function main() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();

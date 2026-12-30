@@ -15,7 +15,7 @@ function urlDownload(id: string) {
   return `/api/evidencias/${id}/arquivo`;
 }
 
-// GET: lista evidências e expira as ATIVAS de controles vencidos
+// GET: lista evidências (só leitura; a expiração roda no agendador, ver lib/evidencias-rotina.ts)
 export async function GET(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
   if (!sessao.ok) return sessao.resposta;
@@ -25,14 +25,6 @@ export async function GET(req: NextRequest) {
   if (controleId && !controleId.success) return erroValidacao("controleId inválido.");
 
   try {
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-
-    await prisma.evidencia.updateMany({
-      where: { status: "ATIVA", controle: { proximaRevisao: { lt: hoje } } },
-      data: { status: "EXPIRADA" },
-    });
-
     const evidencias = await prisma.evidencia.findMany({
       where: controleId?.success ? { controleId: controleId.data } : undefined,
       orderBy: { dataUpload: "desc" },

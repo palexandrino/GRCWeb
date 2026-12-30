@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 — Fuso do banco e expiração agendada (dezembro de 2026)
+
+- **Correção (fuso):** a conexão com o PostgreSQL fixa `TimeZone=UTC` na aplicação e no seed. As colunas de data são `TIMESTAMP` sem fuso e o padrão `CURRENT_TIMESTAMP` usa o fuso da sessão; num servidor configurado com outro fuso, qualquer gravação feita pelo banco (SQL direto, trigger ou ferramenta externa) ficaria deslocada ao ser lida pelo Prisma. O Prisma preenche `@default(now())` no próprio cliente, então os dados atuais não foram afetados; a mudança é preventiva e tem teste de regressão. Azure e a imagem oficial do Docker já usam UTC.
+- **Expiração de evidências em rotina agendada (#43):** a listagem `GET /api/evidencias` não altera mais dados. A rotina do agendador (`/api/cron/disparar-alertas`) expira as evidências de controles vencidos antes de abrir os achados de vencimento e de disparar os alertas, e cada execução que expira algo deixa registro na trilha de auditoria (`EVIDENCIAS_EXPIRADAS`).
+- **Testes:** regressão de fuso e rotina de expiração contra PostgreSQL real.
+
 ## 0.7.1 — Correção de sobreposição e prints (dezembro de 2026)
 
 - **Correção:** os modais e o painel lateral das telas de riscos, achados e detalhe do controle abriam por baixo do cabeçalho fixo, que escondia o título. Passam a usar a mesma camada do painel de evidências.
