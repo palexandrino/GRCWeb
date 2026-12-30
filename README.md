@@ -66,6 +66,41 @@ Cada controle mostra o responsável, a próxima revisão, o status e os requisit
 
 <img src="docs/screenshots/controles.png" alt="Lista de controles com status e requisitos de várias normas" width="100%">
 
+### Detalhe do controle e linha do tempo
+O último teste, os achados abertos, os riscos que o controle mitiga, o histórico de testes por ciclo e a linha do tempo com evidências, decisões, testes, achados e ações, do mais recente para o mais antigo.
+
+<img src="docs/screenshots/controle-detalhe.png" alt="Detalhe do controle com último teste reprovado, achado aberto, risco mitigado, testes por ciclo e linha do tempo" width="100%">
+
+<details>
+<summary><b>Registro de teste do controle</b></summary>
+<br>
+
+O testador informa resultado, método, período, procedimento, amostra e conclusão. Teste reprovado abre um achado para o responsável, e o registro não pode ser editado depois.
+
+<img src="docs/screenshots/controle-teste.png" alt="Formulário de registro de teste reprovado com severidade do achado, procedimento, amostra e conclusão" width="100%">
+
+</details>
+
+### Registro de riscos
+Mapa de calor 5×5 com visão inerente ou residual (clicar numa célula filtra a lista), nível de cada risco, tratamento, situação do aceite e controles que mitigam.
+
+<img src="docs/screenshots/riscos.png" alt="Registro de riscos com mapa de calor 5×5 e lista com risco inerente, residual, tratamento e controles" width="100%">
+
+<details>
+<summary><b>Histórico de aceites de um risco</b></summary>
+<br>
+
+<img src="docs/screenshots/riscos-aceites.png" alt="Histórico de aceite vencido com justificativa e aprovador" width="100%">
+
+</details>
+
+### Achados e planos de ação
+Achados abertos por teste reprovado, controle vencido ou registro manual, com severidade, prazo (estourado em destaque) e andamento do plano. O painel lateral reúne o tratamento, a causa raiz, as ações corretivas e preventivas e o encerramento.
+
+<img src="docs/screenshots/achados.png" alt="Lista de achados com severidade, prazo e andamento do plano de ação" width="100%">
+
+<img src="docs/screenshots/achado-plano.png" alt="Painel do achado com tratamento, causa raiz e plano de ação com uma ação concluída e outra pendente" width="100%">
+
 ### Evidências
 O envio pede o controle, o arquivo, **o que ele comprova** e o período de referência. A lista separa as evidências por status (**Em análise**, **Aprovada**, **Rejeitada**, **Substituída** e **Expirada**), com contagem em cada filtro. Os arquivos ficam fora da pasta pública e só abrem para usuários autenticados.
 

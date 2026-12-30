@@ -457,7 +457,7 @@ export default function RiscosPage() {
 
       {/* FORMULÁRIO DO RISCO */}
       {formAberto && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setFormAberto(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 px-4 py-10" role="presentation" onClick={() => setFormAberto(false)}>
           <form
             onSubmit={salvar}
             onClick={(e) => e.stopPropagation()}
@@ -598,7 +598,7 @@ export default function RiscosPage() {
 
       {/* ACEITE */}
       {aceiteDe && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setAceiteDe(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setAceiteDe(null)}>
           <form onSubmit={registrarAceite} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-aceite" className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-4">
             <h2 id="titulo-aceite" className="text-base font-semibold text-white">Aceitar o risco &quot;{aceiteDe.titulo}&quot;</h2>
             <p className="text-xs text-slate-400">
@@ -622,7 +622,7 @@ export default function RiscosPage() {
 
       {/* REVOGAÇÃO */}
       {revogarDe && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setRevogarDe(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setRevogarDe(null)}>
           <form onSubmit={revogarAceite} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-revogar" className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-4">
             <h2 id="titulo-revogar" className="text-base font-semibold text-amber-300">Revogar o aceite de &quot;{revogarDe.titulo}&quot;</h2>
             <p className="text-xs text-slate-400">O aceite não é apagado: fica no histórico com o motivo, e o risco volta para mitigação.</p>
@@ -640,7 +640,7 @@ export default function RiscosPage() {
 
       {/* HISTÓRICO DE ACEITES */}
       {historicoDe && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setHistoricoDe(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" role="presentation" onClick={() => setHistoricoDe(null)}>
           <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titulo-historico" className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-4 max-h-[80vh] overflow-y-auto">
             <h2 id="titulo-historico" className="text-base font-semibold text-white">Aceites de &quot;{historicoDe.titulo}&quot;</h2>
             {historicoDe.aceites.length === 0 ? (
