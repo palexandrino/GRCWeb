@@ -15,6 +15,7 @@
   - chaves com hash simples, reversíveis para IP e e-mail (agora HMAC);
   - memória sem teto no modo memória;
   - Redis do compose como root.
+- **Dependência:** `js-yaml` 4.3.2 → 4.3.3 (GHSA-2xrw-5p2q-h55j, alta, só desenvolvimento, via ESLint), apontado pelo OSV-Scanner no PR.
 - **Atenção ao atualizar:** a migração de enums falha se houver uma view criada por fora (por exemplo, de BI) que dependa dessas colunas. Remova a view, aplique e recrie; se o deploy já tiver falhado, use `prisma migrate resolve`.
 - **Testes:** enums recusando valor fora da lista por SQL direto; login por senha com bloqueio, liberação e IP; limite com duas instâncias contra Redis real no CI, inclusive 40 pedidos simultâneos sem passar do limite, expiração da janela, recurso à memória sem esperar nem expor a URL, URL malformada e teto de memória.
 
