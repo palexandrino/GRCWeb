@@ -44,7 +44,7 @@ export async function POST(req: NextRequest, { params }: Contexto) {
   const id = idSchema.safeParse((await params).id);
   if (!id.success) return naoEncontrada();
 
-  const limite = consumir(`comentario:${sessao.usuario.id}`, LIMITES.comentarioPorUsuario.limite, LIMITES.comentarioPorUsuario.janelaMs);
+  const limite = await consumir(`comentario:${sessao.usuario.id}`, LIMITES.comentarioPorUsuario.limite, LIMITES.comentarioPorUsuario.janelaMs);
   if (!limite.permitido) {
     return NextResponse.json({ success: false, message: "Muitos comentários em sequência. Tente novamente em alguns minutos." }, { status: 429 });
   }

@@ -128,7 +128,7 @@ model ComentarioEvidencia {
   evidencia   Evidencia @relation(fields: [evidenciaId], references: [id], onDelete: Cascade)
   autorId     String?
   autor       Usuario?  @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  tipo        String   @default("COMENTARIO") // COMENTARIO, APROVACAO ou REJEICAO
+  tipo        TipoComentario @default(COMENTARIO)
   texto       String
   criadoEm    DateTime @default(now())
 
@@ -147,9 +147,73 @@ enum StatusEvidencia {
 // USUARIO E NIVEIS DE ACESSO (RBAC + CONFIGURAÇÕES DE MFA)
 // ============================================================
 enum Role {
-  USER
-  AUDITOR
-  ADMIN
+  USER    // anexa evidências
+  AUDITOR // revisa evidências, testa controles, registra riscos e achados
+  ADMIN   // administra a plataforma
+}
+
+// Origem da conta: senha local ou login corporativo (SSO)
+enum OrigemConta {
+  LOCAL
+  ENTRA
+  GOOGLE
+}
+
+enum TipoComentario {
+  COMENTARIO
+  APROVACAO
+  REJEICAO
+}
+
+enum FrequenciaNotificacao {
+  DIARIO
+  SEMANAL
+  MENSAL
+}
+
+enum TratamentoRisco {
+  MITIGAR
+  ACEITAR
+  TRANSFERIR
+  EVITAR
+}
+
+// Ciclo de tratamento compartilhado por riscos e achados
+enum StatusTratamento {
+  ABERTO
+  EM_TRATAMENTO
+  ENCERRADO
+}
+
+enum ResultadoTeste {
+  PASSOU
+  FALHOU
+  NAO_TESTADO
+}
+
+enum MetodoTeste {
+  INSPECAO
+  OBSERVACAO
+  REEXECUCAO
+  INDAGACAO
+}
+
+enum Severidade {
+  BAIXA
+  MEDIA
+  ALTA
+  CRITICA
+}
+
+enum OrigemAchado {
+  TESTE
+  VENCIMENTO
+  MANUAL
+}
+
+enum TipoAcao {
+  CORRETIVA
+  PREVENTIVA
 }
 
 model Usuario {
@@ -157,7 +221,7 @@ model Usuario {
   nome         String
   email        String   @unique
   senha        String   // Hash criptografado com bcrypt
-  role         String   @default("USER") // Mantido como String para match perfeito com NextAuth callbacks
+  role         Role     @default(USER)
   
   // 🚀 CAMADA DE INFRAESTRUTURA PARA MFA (TOTP)
   mfaAtivo     Boolean  @default(false)
@@ -169,7 +233,7 @@ model Usuario {
 
   // Login corporativo (SSO): LOCAL, ENTRA ou GOOGLE, e o identificador imutável no provedor
   // (oid no Entra ID, sub no Google). Conta SSO não entra com senha local.
-  origem    String  @default("LOCAL")
+  origem    OrigemConta @default(LOCAL)
   idExterno String?
 
   // Relações inversas
@@ -254,7 +318,7 @@ model ConfigNotificacao {
   smtpPorta         Int      @default(587)
   smtpUsuario       String
   smtpSenha         String   // Cifrada com AES-256-GCM (src/lib/cripto.ts)
-  frequencia        String   @default("DIARIO") 
+  frequencia        FrequenciaNotificacao @default(DIARIO)
   horarioEnquadrado String   @default("08:00")  
   notificacaoAtiva  Boolean  @default(true)
   atualizadoEm      DateTime @updatedAt
@@ -289,8 +353,8 @@ model Risco {
   probabilidadeResidual Int? // Depois dos controles, 1–5 (vazio = ainda não avaliado)
   impactoResidual       Int?
 
-  tratamento       String  @default("MITIGAR") // MITIGAR, ACEITAR, TRANSFERIR, EVITAR
-  status           String  @default("ABERTO")  // ABERTO, EM_TRATAMENTO, ENCERRADO
+  tratamento       TratamentoRisco  @default(MITIGAR)
+  status           StatusTratamento @default(ABERTO)
   responsavelEmail String
   proximaRevisao   DateTime
 
@@ -351,8 +415,8 @@ model TesteControle {
   controleId    String
   controle      Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
 
-  resultado     String   // PASSOU, FALHOU, NAO_TESTADO
-  metodo        String   // INSPECAO, OBSERVACAO, REEXECUCAO, INDAGACAO
+  resultado     ResultadoTeste
+  metodo        MetodoTeste
   periodoInicio DateTime // Período avaliado (ciclo do teste)
   periodoFim    DateTime
   procedimento  String   // O que foi feito
@@ -379,9 +443,9 @@ model Achado {
   id               String    @id @default(cuid())
   titulo           String
   descricao        String?
-  severidade       String    // BAIXA, MEDIA, ALTA, CRITICA
-  origem           String    // TESTE, VENCIMENTO, MANUAL
-  status           String    @default("ABERTO") // ABERTO, EM_TRATAMENTO, ENCERRADO
+  severidade       Severidade
+  origem           OrigemAchado
+  status           StatusTratamento @default(ABERTO)
   causaRaiz        String?
   responsavelEmail String
   prazo            DateTime
@@ -413,7 +477,7 @@ model AcaoAchado {
   id               String    @id @default(cuid())
   achadoId         String
   achado           Achado    @relation(fields: [achadoId], references: [id], onDelete: Cascade)
-  tipo             String    // CORRETIVA, PREVENTIVA
+  tipo             TipoAcao
   descricao        String
   responsavelEmail String
   prazo            DateTime

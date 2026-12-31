@@ -262,7 +262,7 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 
 | Camada | Controles |
 | --- | --- |
-| **Autenticação** | bcrypt, MFA TOTP obrigatório com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP |
+| **Autenticação** | bcrypt, MFA TOTP obrigatório com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP, compartilhado entre instâncias pelo Redis |
 | **Login corporativo** | OIDC com Entra ID (tenant fixo, perfil pelo grupo) e Google Workspace (e-mail verificado e domínio permitido). Conta SSO não entra por senha |
 | **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
 | **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão |
@@ -308,6 +308,7 @@ Encontrou uma vulnerabilidade? Siga as orientações de reporte no [SECURITY.md]
 | Front-end e API | [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript |
 | Autenticação | [NextAuth.js 4](https://next-auth.js.org/) (credenciais + MFA, Entra ID e Google), [otplib](https://github.com/yeojz/otplib) |
 | Banco de dados | [PostgreSQL](https://www.postgresql.org/) com [Prisma ORM](https://www.prisma.io/) |
+| Limite de tentativas | Memória ou [Redis](https://redis.io/) (opcional, para várias instâncias) |
 | Validação | [Zod](https://zod.dev/) |
 | Interface | Tailwind CSS, Chart.js |
 | Relatórios e e-mail | jsPDF, Nodemailer |
@@ -383,6 +384,9 @@ O `compose.yaml` sobe o PostgreSQL, aplica as migrations e só então inicia a a
 | `CRON_SECRET` | ✓ | Segredo do agendador de alertas |
 | `EVIDENCIA_AUTOAPROVACAO` | | `true` permite que um ADMIN aprove o próprio envio (equipes de uma pessoa só). Padrão `false` |
 | `TRUST_PROXY` | | `true` só atrás de proxy reverso confiável |
+| `TRUST_PROXY_HOPS` | | Quantos proxies confiáveis ficam na frente da aplicação (padrão 1). O IP do cliente é lido da direita do `X-Forwarded-For` |
+| `REDIS_URL` | | Limite de tentativas compartilhado entre instâncias (`rediss://` em produção; senha codificada com `encodeURIComponent`) |
+| `REDIS_PASSWORD` | | Senha do Redis do `docker compose` (perfil `redis`) |
 | `UPLOAD_DIR` | | Pasta das evidências (padrão `./storage/uploads`) |
 | `NEXT_PUBLIC_APP_NAME` | | Nome exibido no autenticador e nos e-mails |
 | `ADMIN_EMAIL`, `ADMIN_NOME`, `ADMIN_SENHA` | | Usadas só pelo seed do primeiro administrador |
@@ -424,7 +428,7 @@ A mesma chamada abre um achado para cada controle vencido (no máximo um aberto 
 - Guarde `NEXTAUTH_SECRET`, `CRON_SECRET` e `APP_ENCRYPTION_KEY` em cofre (Azure Key Vault, GitHub Secrets), nunca no repositório.
 - Use `TRUST_PROXY=true` apenas atrás de um proxy reverso confiável.
 - Faça backup do diretório de evidências (`UPLOAD_DIR`) e mantenha-o fora de `public/`.
-- O limite de tentativas de login fica em memória: com mais de uma instância, troque por Redis (veja `src/lib/rate-limit.ts`).
+- Com mais de uma instância, configure `REDIS_URL` (de preferência `rediss://`) para o limite de tentativas valer entre todas. No Docker Compose, há o perfil `redis` (veja o `compose.yaml`).
 
 ## 🗺 Roadmap
 
@@ -485,7 +489,7 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **Âncora externa da cadeia:** publicar o último hash num armazenamento imutável.
 - [ ] **Camada de serviços** (`src/server/services`) separando as regras de negócio das rotas.
 - [x] **Expiração de evidências em job agendado**, em vez de acontecer durante a leitura (v0.7.2).
-- [ ] **Enums no Prisma** para perfis e **Redis** para o limite de tentativas com várias instâncias.
+- [x] **Enums no Prisma e no banco** para perfis, estados e categorias, e **Redis** para o limite de tentativas com várias instâncias (v0.8.0).
 
 ### 🎨 Experiência de uso
 - [x] Telas que escondem o que o perfil não pode fazer (v0.5.0).

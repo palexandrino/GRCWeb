@@ -76,7 +76,7 @@ O GRCWeb guarda evidências de auditoria (documentos internos, prints de configu
 Pendências com prazo de correção ficam em [docs/security-exceptions.md](docs/security-exceptions.md); o modelo de ameaças, em [docs/threat-model.md](docs/threat-model.md).
 
 - **Autoaprovação opcional:** `EVIDENCIA_AUTOAPROVACAO=true` permite que um ADMIN aprove o próprio envio, para equipes de uma pessoa só. Isso enfraquece a segregação de funções; cada uso fica registrado no log como `AUTOAPROVACAO_EVIDENCIA`.
-- **Limite de tentativas em memória:** vale por instância e zera quando o processo reinicia. Com várias instâncias, troque por um armazenamento compartilhado (Redis).
+- **Limite de tentativas:** sem `REDIS_URL`, vale por instância e zera quando o processo reinicia. Com várias instâncias, configure o Redis (de preferência `rediss://`); se ele cair, cada instância volta a contar sozinha até ele voltar.
 - **`style-src 'unsafe-inline'`:** necessário para os estilos do Tailwind e das bibliotecas de gráfico. Os scripts estão protegidos por nonce.
 - **Trilha de auditoria:** a cadeia de hash detecta alteração feita por fora da aplicação, mas quem tem a role dona do banco poderia reescrever a tabela inteira e recalcular os hashes. Guarde periodicamente o último hash (Admin > Logs) fora do banco ou exporte os logs para um destino só de escrita (SIEM, armazenamento imutável).
 - **Conteúdo das evidências:** a conferência de assinatura não substitui antivírus. Em produção, varra os arquivos (por exemplo, Defender for Storage) antes de liberá-los.

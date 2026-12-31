@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
 
-  const limite = consumir(`senha:${sessao.usuario.id}`, LIMITES.senhaPorConta.limite, LIMITES.senhaPorConta.janelaMs);
+  const limite = await consumir(`senha:${sessao.usuario.id}`, LIMITES.senhaPorConta.limite, LIMITES.senhaPorConta.janelaMs);
   if (!limite.permitido) {
     return NextResponse.json({ success: false, message: "Muitas tentativas. Tente novamente mais tarde." }, { status: 429 });
   }

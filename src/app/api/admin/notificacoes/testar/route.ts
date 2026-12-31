@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const sessao = await exigirSessao(req, ADMIN);
   if (!sessao.ok) return sessao.resposta;
 
-  if (!consumir(`alertas-teste:${sessao.usuario.id}`, 3, 10 * 60_000).permitido) {
+  if (!(await consumir(`alertas-teste:${sessao.usuario.id}`, 3, 10 * 60_000)).permitido) {
     return NextResponse.json({ success: false, message: "Aguarde alguns minutos antes de disparar de novo." }, { status: 429 });
   }
 
