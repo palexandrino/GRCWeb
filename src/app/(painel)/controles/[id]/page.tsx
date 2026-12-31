@@ -11,6 +11,7 @@ import { useSession } from "next-auth/react";
 import { useDialogo } from "@/components/Dialogo";
 import { METODOS_TESTE, SEVERIDADES, type EventoLinhaDoTempo } from "@/lib/achados";
 import { mensagemDeErro } from "@/lib/erro";
+import IndicadoresGovernorWeb, { type Indicador } from "@/components/IndicadoresGovernorWeb";
 
 type Teste = {
   id: string;
@@ -41,6 +42,8 @@ type Detalhe = {
   achadosAbertos: { id: string; titulo: string; severidade: string; prazo: string; status: string }[];
   evidenciasAprovadas: { id: string; nomeArquivo: string; status: string }[];
   riscos: { id: string; titulo: string }[];
+  indicadores: Indicador[];
+  divergencia: boolean;
   eventos: EventoLinhaDoTempo[];
 };
 
@@ -226,6 +229,9 @@ export default function DetalheControlePage() {
           )}
         </div>
       </section>
+
+      {/* INDICADORES DO GOVERNORWEB */}
+      <IndicadoresGovernorWeb controleId={controle.id} indicadores={detalhe.indicadores ?? []} divergencia={detalhe.divergencia} podeEditar={podeTestar} aoAlterar={() => void carregar().then((d) => { setDetalhe(d); setAgora(Date.now()); }).catch((e) => setErro(mensagemDeErro(e, "Erro ao recarregar o controle.")))} />
 
       {/* HISTÓRICO DE TESTES */}
       {detalhe.testes.length > 0 && (

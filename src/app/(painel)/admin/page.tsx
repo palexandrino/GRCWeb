@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { mensagemDeErro } from "@/lib/erro";
 import { useDialogo } from "@/components/Dialogo";
 import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
+import IntegracaoGovernorWeb from "@/components/IntegracaoGovernorWeb";
 
 type UsuarioLista = {
   id: string;
@@ -45,7 +46,7 @@ export default function AdminPanelPage() {
   const { confirmar, avisar } = useDialogo();
   const router = useRouter();
   
-  const [abaAtiva, setAbaAtiva] = useState<"usuarios" | "importar" | "branding" | "logs" | "notificacoes" | "perigo">("usuarios");
+  const [abaAtiva, setAbaAtiva] = useState<"usuarios" | "importar" | "branding" | "logs" | "notificacoes" | "integracoes" | "perigo">("usuarios");
   const [usuarios, setUsuarios] = useState<UsuarioLista[]>([]);
   const [logs, setLogs] = useState<LogAtividade[]>([]);
   const [integridade, setIntegridade] = useState<{ integra: boolean; total: number; ultimoHash: string | null } | null>(null);
@@ -518,6 +519,9 @@ export default function AdminPanelPage() {
         <button onClick={() => setAbaAtiva("notificacoes")} className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all cursor-pointer whitespace-nowrap ${abaAtiva === "notificacoes" ? "border-indigo-500 text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
           🔔 Notificações
         </button>
+        <button onClick={() => setAbaAtiva("integracoes")} className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all cursor-pointer whitespace-nowrap ${abaAtiva === "integracoes" ? "border-indigo-500 text-white" : "border-transparent text-slate-500 hover:text-slate-300"}`}>
+          🔗 Integrações
+        </button>
         <button onClick={() => setAbaAtiva("perigo")} className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all cursor-pointer whitespace-nowrap ${abaAtiva === "perigo" ? "border-red-500 text-red-400" : "border-transparent text-slate-500 hover:text-red-500/60"}`}>
           🚨 Zona de Perigo
         </button>
@@ -909,6 +913,8 @@ export default function AdminPanelPage() {
           </div>
         </div>
       )}
+
+      {abaAtiva === "integracoes" && eAdmin && <IntegracaoGovernorWeb />}
 
       {abaAtiva === "perigo" && (
         <div className="bg-red-950/20 border border-red-900/40 rounded-xl p-6 space-y-4 max-w-2xl">

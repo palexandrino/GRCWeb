@@ -31,12 +31,24 @@ export async function GET(req: NextRequest, { params }: Contexto) {
           include: { criadoPor: nome, encerradoPor: nome, acoes: { include: { concluidaPor: nome } } },
         },
         riscos: { include: { risco: { select: { id: true, titulo: true } } } },
+        metricas: { where: { ativo: true }, orderBy: { criadoEm: "asc" }, include: { leituras: { orderBy: { lidoEm: "desc" }, take: 1 } } },
       },
     });
     if (!controle) return naoEncontrado;
 
     const eventos = montarLinhaDoTempo({ evidencias: controle.evidencias, testes: controle.testes, achados: controle.achados, riscos: controle.riscos });
-    const { evidencias, testes, achados, riscos, ...dados } = controle;
+    const { evidencias, testes, achados, riscos, metricas, ...dados } = controle;
+    // Leitura com mais de 48 horas: a sincronização parou (token revogado, GovernorWeb fora do ar) e o verde não vale mais.
+    const limite = Date.now() - 48 * 3_600_000;
+    const indicadores = metricas.map(({ leituras, ...m }) => {
+      const ultima = leituras[0] ?? null;
+      // O snapshot bruto fica no banco (perícia); a tela não precisa dele.
+      const ultimaLeitura = ultima ? Object.fromEntries(Object.entries(ultima).filter(([k]) => k !== "snapshot")) : null;
+      // Mapeamento ainda sem leitura não é "desatualizado": aguarda a primeira sincronização.
+      return { ...m, ultimaLeitura, desatualizada: !!ultima && ultima.lidoEm.getTime() < limite };
+    });
+    // Divergência: o último teste diz que o controle funciona e alguma métrica do GovernorWeb não comprova (fora, sem dado ou desatualizada).
+    const divergencia = testes[0]?.resultado === "PASSOU" && indicadores.some((i) => i.desatualizada || (i.ultimaLeitura && !(i.ultimaLeitura as { conforme?: boolean }).conforme));
 
     return NextResponse.json({
       success: true,
@@ -47,6 +59,8 @@ export async function GET(req: NextRequest, { params }: Contexto) {
         achadosAbertos: achados.filter((a) => a.status !== "ENCERRADO").map((a) => ({ id: a.id, titulo: a.titulo, severidade: a.severidade, prazo: a.prazo, status: a.status })),
         evidenciasAprovadas: evidencias.filter((e) => ["ATIVA", "SUBSTITUIDA", "EXPIRADA"].includes(e.status)).map((e) => ({ id: e.id, nomeArquivo: e.nomeArquivo, status: e.status })),
         riscos: riscos.map((r) => r.risco),
+        indicadores,
+        divergencia,
         eventos,
       },
     });

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 — Monitoramento contínuo pelo GovernorWeb (janeiro de 2027)
+
+- **Integração com o GovernorWeb:** o GovernorWeb mede (catálogo versionado de métricas de identidade e postura, só agregados, por API com token só leitura) e o GRCWeb julga. Em cada controle, AUDITOR e ADMIN mapeiam métricas com limiar (=, ≤, ≥) e severidade do desvio; o catálogo sugere o ponto de partida.
+- **Sincronização** diária pelo agendador (`/api/cron/sincronizar-governorweb`, mesmo `CRON_SECRET`) ou sob demanda pelo ADMIN. Cada sincronização grava uma leitura por mapeamento (valor, data do dado, hash do snapshot, versão do catálogo), append-only no banco.
+- **Achado automático** de origem *Métrica do GovernorWeb* quando a métrica sai do limiar ou vem indeterminada (sem dado suficiente), com prazo pela severidade e no máximo um aberto por mapeamento. O encerramento continua manual, com eficácia verificada.
+- **Divergência visível:** se o último teste do controle diz "passou" e uma métrica está fora do limiar, o detalhe do controle avisa.
+- **Administração → Integrações:** token cifrado (nunca volta para a tela), situação da última sincronização e botão para sincronizar.
+- **Segurança:** URL só do ambiente (sem SSRF pelo painel), HTTPS, sem redirecionamento, tempo limite, resposta limitada a 1 MB e validada por esquema, mensagens de erro próprias e token fora de log e trilha. Modelo de ameaças: T25.
+- **Revisão de segurança independente antes da publicação**, com os achados corrigidos:
+  - a URL de chamada era montada como referência relativa e um caminho `//host` trocaria o servidor (pego pelo teste): agora sai da origem e é conferida;
+  - o hash guardado não podia ser conferido: agora é recalculado na chegada (mesmo JSON canônico do GovernorWeb) e o JSON bruto da métrica fica na leitura;
+  - o monitoramento podia parar e continuar verde: dado com mais de 72 horas, métrica que some e campo `indeterminado` ausente contam como desvio, e leitura com mais de 48 horas aparece como desatualizada;
+  - remover um mapeamento apagava o histórico de leituras: agora só desativa, e a leitura também não pode ser apagada no banco;
+  - organização do GovernorWeb fixada (token de outro ambiente para a sincronização), aviso quando o catálogo muda de versão, mapeamento só depois da primeira sincronização e limite global da sincronização manual.
+
 ## 0.8.0 — Enums no banco e limite de tentativas no Redis (janeiro de 2027)
 
 - **Enums no PostgreSQL e no Prisma (#44):** perfil (`Role`), origem da conta, tipo de comentário, frequência dos alertas, tratamento e status de risco e achado, resultado e método do teste, severidade, origem do achado e tipo de ação deixam de ser texto. O banco recusa valor fora da lista em qualquer caminho de escrita, e o código passa a ser tipado pelos enums gerados.
