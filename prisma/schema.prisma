@@ -66,6 +66,7 @@ model Controle {
   testes              TesteControle[]
   achados             Achado[]
   riscos              RiscoControle[]     // Riscos que este controle mitiga
+  metricas            MetricaControle[]   // Métricas do GovernorWeb mapeadas (com limiar)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -209,6 +210,13 @@ enum OrigemAchado {
   TESTE
   VENCIMENTO
   MANUAL
+  METRICA // desvio de métrica do GovernorWeb
+}
+
+enum OperadorLimiar {
+  MENOR_OU_IGUAL
+  MAIOR_OU_IGUAL
+  IGUAL
 }
 
 enum TipoAcao {
@@ -253,6 +261,7 @@ model Usuario {
   achadosCriados   Achado[]        @relation("AchadoCriadoPor")
   achadosEncerrados Achado[]       @relation("AchadoEncerradoPor")
   acoesConcluidas  AcaoAchado[]    @relation("AcaoConcluidaPor")
+  metricasCriadas  MetricaControle[] @relation("MetricaCriadaPor")
 
   @@unique([origem, idExterno])
 }
@@ -456,6 +465,8 @@ model Achado {
   teste      TesteControle? @relation(fields: [testeId], references: [id], onDelete: SetNull)
   riscoId    String?
   risco      Risco?    @relation(fields: [riscoId], references: [id], onDelete: SetNull)
+  mapeamentoMetricaId String?
+  mapeamentoMetrica   MetricaControle? @relation(fields: [mapeamentoMetricaId], references: [id], onDelete: SetNull)
 
   criadoPorId    String?
   criadoPor      Usuario?  @relation("AchadoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
@@ -488,4 +499,61 @@ model AcaoAchado {
   criadoEm         DateTime  @default(now())
 
   @@index([achadoId])
+}
+
+// ============================================================
+// PONTE COM O GOVERNORWEB
+// O GovernorWeb mede (API só leitura com token); o GRCWeb julga pelo limiar de cada mapeamento.
+// ============================================================
+model IntegracaoGovernorWeb {
+  id                    String    @id @default("governorweb")
+  tokenCifrado          String?   // enc:v1:... (cifrar), nunca em texto puro
+  tokenPrefixo          String?   // gwm_xxxxxxxx, para reconhecer na tela
+  versaoCatalogo        String?
+  catalogo              Json?     // cópia do catálogo da última sincronização (só definições)
+  ultimaSincronizacaoEm DateTime?
+  ultimoErro            String?
+  organizacaoGovernorWeb String?  // organização que o token lê; mudar para a sincronização
+  atualizadoEm          DateTime  @updatedAt
+}
+
+model MetricaControle {
+  id               String         @id @default(cuid())
+  controleId       String
+  controle         Controle       @relation(fields: [controleId], references: [id], onDelete: Cascade)
+  codigo           String         // ex.: identity.admins_without_mfa
+  operador         OperadorLimiar
+  limiar           Float
+  severidadeDesvio Severidade     @default(ALTA)
+  ativo            Boolean        @default(true) // remover pelo painel só desativa (o histórico fica)
+  desativadoEm     DateTime?
+  criadoPorId      String?
+  criadoPor        Usuario?       @relation("MetricaCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  leituras         LeituraMetrica[]
+  achados          Achado[]
+  criadoEm         DateTime       @default(now())
+  atualizadoEm     DateTime       @updatedAt
+
+  @@unique([controleId, codigo])
+}
+
+/// Não muda nem é apagada (trigger no banco); sai só com a exclusão do controle. Uma leitura por mapeamento ativo a cada sincronização.
+model LeituraMetrica {
+  id             String          @id @default(cuid())
+  mapeamentoId   String
+  mapeamento     MetricaControle @relation(fields: [mapeamentoId], references: [id], onDelete: Cascade)
+  codigo         String
+  valor          Float
+  unidade        String
+  limiar         Float
+  operador       OperadorLimiar
+  conforme       Boolean
+  indeterminado  Boolean         @default(false) // sem dado suficiente no GovernorWeb: conta como desvio
+  coletadoEm     DateTime?
+  hashSnapshot   String
+  versaoCatalogo String
+  snapshot       Json            // métrica como veio do GovernorWeb (recalcula o hashSnapshot)
+  lidoEm         DateTime        @default(now())
+
+  @@index([mapeamentoId, lidoEm(sort: Desc)])
 }

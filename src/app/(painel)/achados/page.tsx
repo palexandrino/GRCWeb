@@ -53,7 +53,7 @@ const COR_SEVERIDADE: Record<string, string> = {
   ALTA: "bg-orange-950/60 text-orange-300 border-orange-800/60",
   CRITICA: "bg-red-950/60 text-red-300 border-red-800/60",
 };
-const ROTULO_ORIGEM: Record<string, string> = { TESTE: "Teste reprovado", VENCIMENTO: "Controle vencido", MANUAL: "Manual" };
+const ROTULO_ORIGEM: Record<string, string> = { TESTE: "Teste reprovado", VENCIMENTO: "Controle vencido", MANUAL: "Manual", METRICA: "Métrica do GovernorWeb" };
 const ROTULO_STATUS: Record<string, string> = { ABERTO: "Aberto", EM_TRATAMENTO: "Em tratamento", ENCERRADO: "Encerrado" };
 const ROTULO_TIPO: Record<string, string> = { CORRETIVA: "Corretiva", PREVENTIVA: "Preventiva" };
 
@@ -370,7 +370,7 @@ function PainelAchado({ achado, gestao, eAdmin, meuEmail, riscos, atrasado, aoFe
             <h2 id="titulo-achado" className="text-lg font-semibold text-white">{achado.titulo}</h2>
             <p className="text-xs text-slate-500 mt-1">
               {ROTULO_STATUS[achado.status]} · {ROTULO_ORIGEM[achado.origem]} · aberto em {data(achado.criadoEm)}
-              {achado.criadoPor ? ` por ${achado.criadoPor.nome}` : achado.origem === "VENCIMENTO" ? " pela rotina de vencimento" : ""}
+              {achado.criadoPor ? ` por ${achado.criadoPor.nome}` : achado.origem === "VENCIMENTO" ? " pela rotina de vencimento" : achado.origem === "METRICA" ? " pela sincronização com o GovernorWeb" : ""}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
               <BadgeSeveridade valor={achado.severidade} />

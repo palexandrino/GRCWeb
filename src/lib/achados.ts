@@ -8,7 +8,7 @@ import { idSchema } from "./validacao";
 export const RESULTADOS_TESTE = ["PASSOU", "FALHOU", "NAO_TESTADO"] as const;
 export const METODOS_TESTE = ["INSPECAO", "OBSERVACAO", "REEXECUCAO", "INDAGACAO"] as const;
 export const SEVERIDADES = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
-export const ORIGENS_ACHADO = ["TESTE", "VENCIMENTO", "MANUAL"] as const;
+export const ORIGENS_ACHADO = ["TESTE", "VENCIMENTO", "MANUAL", "METRICA"] as const;
 export const STATUS_ACHADO = ["ABERTO", "EM_TRATAMENTO", "ENCERRADO"] as const;
 export const TIPOS_ACAO = ["CORRETIVA", "PREVENTIVA"] as const;
 export type Severidade = (typeof SEVERIDADES)[number];
@@ -200,7 +200,7 @@ export function montarLinhaDoTempo(d: DadosLinhaDoTempo): EventoLinhaDoTempo[] {
   }
 
   for (const a of d.achados) {
-    const origem = a.origem === "TESTE" ? "teste reprovado" : a.origem === "VENCIMENTO" ? "controle vencido" : "registro manual";
+    const origem = a.origem === "TESTE" ? "teste reprovado" : a.origem === "VENCIMENTO" ? "controle vencido" : a.origem === "METRICA" ? "métrica do GovernorWeb" : "registro manual";
     eventos.push({
       data: a.criadoEm.toISOString(),
       tipo: "ACHADO_ABERTO",
