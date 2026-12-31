@@ -22,7 +22,7 @@
     "@prisma/client": "^7.10.1",
     "@redis/client": "^6.4.0",
     "bcrypt": "^6.0.0",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",
     "next": "^16.5.3",
