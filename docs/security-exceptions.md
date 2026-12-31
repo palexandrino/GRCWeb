@@ -4,8 +4,11 @@ Achados conhecidos que ainda não foram corrigidos, com justificativa, risco e p
 
 | ID | Data | Achado | Severidade | Justificativa | Mitigação até a correção | Prazo |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2027-01-01 | Exceção E5 encerrada: limite de tentativas compartilhado no Redis (#44) | Com `REDIS_URL`, a contagem é atômica (script Lua com INCR e PEXPIRE) e vale para todas as instâncias; as chaves vão como HMAC-SHA256 com chave derivada do `NEXTAUTH_SECRET`, sem e-mail ou IP em claro e sem reversão por força bruta. Testado com duas instâncias contra Redis real no CI, inclusive com 40 pedidos simultâneos. |
+| 2027-01-01 | Sem `TRUST_PROXY`, o login não aplica o limite por IP (só por conta) | Sem proxy confiável, todo cliente aparece como "desconhecido": 20 tentativas de qualquer pessoa bloqueariam o login de todas por 15 minutos. O limite por conta continua. Com `TRUST_PROXY=true`, o IP vem do valor da direita do `X-Forwarded-For` (`TRUST_PROXY_HOPS` proxies confiáveis), que o cliente não controla. Achados da revisão da v0.8.0, anteriores a ela. |
+| 2027-01-01 | Redis fora do ar: cada instância volta a contar em memória | Falhar fechado derrubaria o login de todos com o cache fora; falhar aberto desligaria o limite. A contagem por instância mantém a proteção (mais fraca), sem esperar o Redis a cada pedido (circuit breaker de 30 s), com teto de 50 mil contadores em memória e aviso no log sem a URL. `REDIS_URL` malformada também cai para a memória, com mensagem que explica a codificação da senha. |
+| 2027-01-01 | Perfis, estados e categorias como enums no PostgreSQL (#44) | O banco recusa valor fora da lista em qualquer caminho de escrita, não só pela validação das rotas. A migração confere os dados antes de converter e para com a lista do que precisa de correção; nada é descartado. |
 | E6 | 2026-12-29 | Cadeia de auditoria sem âncora externa: a role dona do banco poderia reescrever a tabela e recalcular os hashes | Baixa | A âncora depende de armazenamento imutável fora do banco | O painel mostra o último hash para registro manual; a aplicação não usa a role dona em produção | Sem data |
-| E5 | 2026-12-29 | Limite de tentativas em memória (vale por instância) | Baixa | Implantação de referência com uma instância | Troca para armazenamento compartilhado antes de escalar horizontalmente | Sem data |
 
 ## Decisões registradas
 

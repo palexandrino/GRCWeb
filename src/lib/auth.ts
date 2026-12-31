@@ -9,7 +9,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "./prisma";
 import { segredoNextAuth } from "./env";
 import { consumir, zerar, LIMITES } from "./rate-limit";
-import { obterIp } from "./ip";
+import { IP_DESCONHECIDO, obterIp } from "./ip";
 import { verificarTotp } from "./totp";
 import { decifrar, hashSha256 } from "./cripto";
 import { avaliarPerfilSso, lerConfigSso, provedoresSso } from "./sso";
@@ -50,9 +50,13 @@ export const authOptions: AuthOptions = {
 
         if (!email || !senha || senha.length > 256) throw new Error(ERRO_CREDENCIAIS);
 
-        // Limite por IP e por conta, antes de qualquer verificação de senha
-        const porIp = consumir(`login:ip:${ip}`, LIMITES.loginPorIp.limite, LIMITES.loginPorIp.janelaMs);
-        const porConta = consumir(`login:conta:${email}`, LIMITES.loginPorConta.limite, LIMITES.loginPorConta.janelaMs);
+        // Limite por IP e por conta, antes de qualquer verificação de senha.
+        // Sem IP confiável (TRUST_PROXY desligado), todos cairiam no mesmo balde "desconhecido" e 20
+        // tentativas de qualquer um bloqueariam o login de todos: vale só o limite por conta.
+        // A conta só é contada se o IP ainda estiver liberado, para um cliente já bloqueado não criar
+        // contadores novos sem limite (um por e-mail inventado).
+        const porIp = ip === IP_DESCONHECIDO ? { permitido: true } : await consumir(`login:ip:${ip}`, LIMITES.loginPorIp.limite, LIMITES.loginPorIp.janelaMs);
+        const porConta = porIp.permitido ? await consumir(`login:conta:${email}`, LIMITES.loginPorConta.limite, LIMITES.loginPorConta.janelaMs) : { permitido: false };
         if (!porIp.permitido || !porConta.permitido) {
           await registrar("LOGIN_BLOQUEADO", "Login bloqueado temporariamente por excesso de tentativas.", ip);
           throw new Error(ERRO_BLOQUEADO);
@@ -75,7 +79,7 @@ export const authOptions: AuthOptions = {
         if (usuario.mfaAtivo) {
           if (!codigo) throw new Error(ERRO_MFA_REQUERIDO);
 
-          const porMfa = consumir(`mfa:conta:${usuario.id}`, LIMITES.mfaPorConta.limite, LIMITES.mfaPorConta.janelaMs);
+          const porMfa = await consumir(`mfa:conta:${usuario.id}`, LIMITES.mfaPorConta.limite, LIMITES.mfaPorConta.janelaMs);
           if (!porMfa.permitido) {
             await registrar("MFA_BLOQUEADO", "Segundo fator bloqueado temporariamente por excesso de tentativas.", ip, usuario.id);
             throw new Error(ERRO_BLOQUEADO);
@@ -103,10 +107,10 @@ export const authOptions: AuthOptions = {
           } else {
             throw new Error(ERRO_MFA_INVALIDO);
           }
-          zerar(`mfa:conta:${usuario.id}`);
+          await zerar(`mfa:conta:${usuario.id}`);
         }
 
-        zerar(`login:conta:${email}`);
+        await zerar(`login:conta:${email}`);
         await registrar("LOGIN_SUCCESS", `Sessão criada (MFA ativo: ${usuario.mfaAtivo}).`, ip, usuario.id);
 
         return { id: usuario.id, name: usuario.nome, email: usuario.email, role: usuario.role, mfa: usuario.mfaAtivo };

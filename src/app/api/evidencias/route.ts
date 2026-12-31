@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, url: urlDownload(existe.id) });
   }
 
-  const limite = consumir(`upload:${sessao.usuario.id}`, LIMITES.uploadPorUsuario.limite, LIMITES.uploadPorUsuario.janelaMs);
+  const limite = await consumir(`upload:${sessao.usuario.id}`, LIMITES.uploadPorUsuario.limite, LIMITES.uploadPorUsuario.janelaMs);
   if (!limite.permitido) {
     return NextResponse.json({ success: false, message: "Muitos envios em sequência. Tente novamente em alguns minutos." }, { status: 429 });
   }

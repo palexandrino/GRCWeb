@@ -54,8 +54,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U grcweb"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      # Limite de tentativas compartilhado entre instâncias (issue #44)
+      redis:
+        image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://grcweb:grcweb-ci@localhost:5432/grcweb_teste
+      REDIS_URL_TESTE: redis://localhost:6379
       NEXTAUTH_SECRET: ci-somente-teste-nao-usar-em-producao-0000
       # Habilita o teste que simula adulteração da trilha de auditoria por fora da aplicação
       DATABASE_URL_SUPERUSER: postgresql://grcweb:grcweb-ci@localhost:5432/grcweb_teste
@@ -71,6 +79,8 @@ jobs:
       - run: npx prisma generate
       - run: npx prisma migrate deploy
       - run: npm run test:db
+      - name: Limite de tentativas com Redis (duas instâncias)
+        run: npx vitest run --project unit src/lib/rate-limit.test.ts
 
   semgrep:
     name: Semgrep (OWASP)

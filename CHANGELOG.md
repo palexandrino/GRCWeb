@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0 — Enums no banco e limite de tentativas no Redis (janeiro de 2027)
+
+- **Enums no PostgreSQL e no Prisma (#44):** perfil (`Role`), origem da conta, tipo de comentário, frequência dos alertas, tratamento e status de risco e achado, resultado e método do teste, severidade, origem do achado e tipo de ação deixam de ser texto. O banco recusa valor fora da lista em qualquer caminho de escrita, e o código passa a ser tipado pelos enums gerados.
+- **Migração sem perda de dados:** antes de converter, a migração confere todas as colunas e, se encontrar valor fora da lista, para sem alterar nada e mostra tabela, coluna e valores para correção. Regra de encerramento do achado e índice de vencimento aberto recriados sobre o novo tipo.
+- **Limite de tentativas no Redis (#44):** com `REDIS_URL`, login, MFA, troca de senha, upload e comentários contam de forma compartilhada entre todas as instâncias. Contagem atômica (script Lua), chaves com HMAC-SHA256 (sem e-mail ou IP em claro), tempo máximo de 1 segundo por comando. Sem Redis, ou com ele fora do ar, cada instância conta em memória: o limite nunca é desligado.
+- **Docker Compose:** perfil `redis` opcional, com senha obrigatória, usuário sem root, teto de memória, sem persistência, sem porta publicada e com sistema de arquivos só leitura.
+- **Correção (IP do cliente, anterior a esta versão):**
+  - sem `TRUST_PROXY`, todo cliente aparecia como "desconhecido" e 20 tentativas de qualquer pessoa bloqueavam o login de todas por 15 minutos; agora vale só o limite por conta;
+  - com `TRUST_PROXY=true`, o IP vinha do primeiro valor do `X-Forwarded-For`, que o cliente controla. Agora vem da direita (`TRUST_PROXY_HOPS`, padrão 1) e é validado como IP.
+- **Segurança:** exceção E5 (limite em memória) encerrada. Revisão de segurança independente antes da publicação, com os achados corrigidos:
+  - `REDIS_URL` com senha não codificada derrubava o login sem log;
+  - Redis fora do ar desde o início fazia cada login esperar segundos;
+  - chaves com hash simples, reversíveis para IP e e-mail (agora HMAC);
+  - memória sem teto no modo memória;
+  - Redis do compose como root.
+- **Dependência:** `js-yaml` 4.3.2 → 4.3.3 (GHSA-2xrw-5p2q-h55j, alta, só desenvolvimento, via ESLint), apontado pelo OSV-Scanner no PR.
+- **Atenção ao atualizar:** a migração de enums falha se houver uma view criada por fora (por exemplo, de BI) que dependa dessas colunas. Remova a view, aplique e recrie; se o deploy já tiver falhado, use `prisma migrate resolve`.
+- **Testes:** enums recusando valor fora da lista por SQL direto; login por senha com bloqueio, liberação e IP; limite com duas instâncias contra Redis real no CI, inclusive 40 pedidos simultâneos sem passar do limite, expiração da janela, recurso à memória sem esperar nem expor a URL, URL malformada e teto de memória.
+
 ## 0.7.2 — Fuso do banco e expiração agendada (dezembro de 2026)
 
 - **Correção (fuso):** a conexão com o PostgreSQL fixa `TimeZone=UTC` na aplicação e no seed. As colunas de data são `TIMESTAMP` sem fuso e o padrão `CURRENT_TIMESTAMP` usa o fuso da sessão; num servidor configurado com outro fuso, qualquer gravação feita pelo banco (SQL direto, trigger ou ferramenta externa) ficaria deslocada ao ser lida pelo Prisma. O Prisma preenche `@default(now())` no próprio cliente, então os dados atuais não foram afetados; a mudança é preventiva e tem teste de regressão. Azure e a imagem oficial do Docker já usam UTC.

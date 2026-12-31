@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   if (!sessao.ok) return sessao.resposta;
   const ip = obterIp(req);
 
-  if (!consumir(`mfa-config:${sessao.usuario.id}`, LIMITES.mfaPorConta.limite, LIMITES.mfaPorConta.janelaMs).permitido) {
+  if (!(await consumir(`mfa-config:${sessao.usuario.id}`, LIMITES.mfaPorConta.limite, LIMITES.mfaPorConta.janelaMs)).permitido) {
     return NextResponse.json({ success: false, message: "Muitas tentativas. Tente novamente mais tarde." }, { status: 429 });
   }
 

@@ -5,6 +5,12 @@
 #   docker compose run --rm migracao node_modules/.bin/tsx prisma/seed.ts   # primeiro administrador (ADMIN_* no .env)
 #
 # Acesse http://localhost:3000. Em produção, use um PostgreSQL gerenciado com TLS e backup.
+#
+# Várias instâncias da aplicação? Suba também o Redis, que guarda o limite de tentativas de login,
+# MFA e senha de forma compartilhada: defina REDIS_PASSWORD e
+# REDIS_URL=redis://:<REDIS_PASSWORD>@redis:6379/0 no .env e use `docker compose --profile redis up -d`.
+# Na URL, a senha vai codificada (encodeURIComponent): / vira %2F, + vira %2B, = vira %3D.
+# Mais simples: gere a senha com `openssl rand -hex 32`, que só tem letras e números.
 
 services:
   db:
@@ -34,6 +40,30 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    profiles: ["redis"]
+    restart: unless-stopped
+    # Usuário redis da imagem: com "sh" como comando, o entrypoint não troca de usuário sozinho
+    user: "999:999"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # Só contadores com expiração: sem persistência em disco, com teto de memória. Senha obrigatória.
+    command:
+      - sh
+      - -c
+      - 'test -n "$$REDIS_PASSWORD" || { echo "Defina REDIS_PASSWORD no .env"; exit 1; }; exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no --protected-mode yes --maxmemory 64mb --maxmemory-policy volatile-ttl'
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # Sem porta publicada: só a aplicação alcança o Redis
 
   app:
     build:
