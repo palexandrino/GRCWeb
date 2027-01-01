@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: Contexto) {
   try {
     const evidencia = await prisma.evidencia.findUnique({
       where: { id: id.data },
-      include: { controle: { select: { id: true, nome: true, periodicidadeDias: true } } },
+      include: { controle: { select: { id: true, nome: true, periodicidadeDias: true } }, revisaoImportada: { select: { encerradaEm: true } } },
     });
     if (!evidencia) return naoEncontrada;
 
@@ -51,6 +51,19 @@ export async function POST(req: NextRequest, { params }: Contexto) {
         { success: false, message: "Segregação de funções: quem enviou a evidência não pode revisá-la. Peça a outro auditor ou administrador." },
         { status: 403 }
       );
+    }
+
+    // Revisão de acesso importada do GovernorWeb (v0.10.0): não substitui uma revisão mais recente já
+    // aprovada, e o prazo do controle conta a partir do encerramento da revisão, não da aprovação.
+    const importada = evidencia.revisaoImportada;
+    if (decisao === "APROVAR" && importada) {
+      const maisNova = await prisma.evidencia.findFirst({
+        where: { controleId: evidencia.controleId, status: "ATIVA", revisaoImportada: { encerradaEm: { gt: importada.encerradaEm } } },
+        select: { id: true },
+      });
+      if (maisNova) {
+        return NextResponse.json({ success: false, message: "Já existe uma revisão de acesso mais recente aprovada neste controle. Rejeite esta ou registre o motivo num comentário." }, { status: 409 });
+      }
     }
 
     const agora = new Date();
@@ -71,7 +84,7 @@ export async function POST(req: NextRequest, { params }: Contexto) {
           data: { status: "SUBSTITUIDA" },
         });
         const dias = Number(evidencia.controle.periodicidadeDias) || 30;
-        novaRevisao = new Date(agora);
+        novaRevisao = new Date(importada ? Math.min(importada.encerradaEm.getTime(), agora.getTime()) : agora.getTime());
         novaRevisao.setDate(novaRevisao.getDate() + dias);
         await tx.controle.update({ where: { id: evidencia.controleId }, data: { proximaRevisao: novaRevisao } });
       }

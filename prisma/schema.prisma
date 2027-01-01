@@ -67,6 +67,7 @@ model Controle {
   achados             Achado[]
   riscos              RiscoControle[]     // Riscos que este controle mitiga
   metricas            MetricaControle[]   // Métricas do GovernorWeb mapeadas (com limiar)
+  revisoesImportadas  RevisaoAcessoImportada[] // Revisões de acesso do GovernorWeb importadas como evidência
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -116,6 +117,7 @@ model Evidencia {
 
   comentarios ComentarioEvidencia[]
   testes      TesteControle[]
+  revisaoImportada RevisaoAcessoImportada?
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -262,6 +264,7 @@ model Usuario {
   achadosEncerrados Achado[]       @relation("AchadoEncerradoPor")
   acoesConcluidas  AcaoAchado[]    @relation("AcaoConcluidaPor")
   metricasCriadas  MetricaControle[] @relation("MetricaCriadaPor")
+  tokensGovernorWeb IntegracaoGovernorWeb[] @relation("TokenGovernorWeb")
 
   @@unique([origem, idExterno])
 }
@@ -514,6 +517,8 @@ model IntegracaoGovernorWeb {
   ultimaSincronizacaoEm DateTime?
   ultimoErro            String?
   organizacaoGovernorWeb String?  // organização que o token lê; mudar para a sincronização
+  tokenCadastradoPorId  String?   // ADMIN que cadastrou o token: as evidências importadas saem em nome dele (v0.10.0)
+  tokenCadastradoPor    Usuario?  @relation("TokenGovernorWeb", fields: [tokenCadastradoPorId], references: [id], onDelete: SetNull)
   atualizadoEm          DateTime  @updatedAt
 }
 
@@ -556,4 +561,23 @@ model LeituraMetrica {
   lidoEm         DateTime        @default(now())
 
   @@index([mapeamentoId, lidoEm(sort: Desc)])
+}
+
+/// Revisão de acesso do GovernorWeb importada como evidência de um controle (v0.10.0). Uma por
+/// revisão e controle; não muda (trigger), só perde a evidência se o ADMIN a excluir.
+model RevisaoAcessoImportada {
+  id                     String     @id @default(cuid())
+  revisaoGovernorWebId   String
+  organizacaoGovernorWeb String
+  controleId             String
+  controle               Controle   @relation(fields: [controleId], references: [id], onDelete: Cascade)
+  evidenciaId            String?    @unique
+  evidencia              Evidencia? @relation(fields: [evidenciaId], references: [id], onDelete: SetNull)
+  hash                   String
+  encerradaEm            DateTime   // quando a revisão foi encerrada no GovernorWeb
+  snapshot               Json       // resumo exatamente como veio do GovernorWeb (recalcula o hash)
+  importadaEm            DateTime   @default(now())
+
+  @@unique([revisaoGovernorWebId, controleId])
+  @@index([controleId, encerradaEm])
 }

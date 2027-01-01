@@ -7,7 +7,7 @@ import { sincronizarGovernorWeb } from "@/lib/governorweb";
 export async function POST(req: NextRequest) {
   const sessao = await exigirSessao(req, ADMIN);
   if (!sessao.ok) return sessao.resposta;
-  // O GovernorWeb aceita 30 consultas por hora por token (cada sincronização faz duas). Limite global,
+  // O GovernorWeb aceita 30 consultas por hora por token (cada sincronização faz até três: catálogo, métricas e revisões de acesso). Limite global,
   // somado ao cron diário, para vários ADMIN não esgotarem o token.
   if (!(await consumir("governorweb-sync", 3, 60 * 60_000)).permitido) {
     return NextResponse.json({ success: false, message: "Muitas sincronizações seguidas. Aguarde alguns minutos." }, { status: 429 });

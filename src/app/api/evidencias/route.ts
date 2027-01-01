@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
         controle: { select: { id: true, nome: true, responsavelEmail: true } },
         enviadoPor: { select: { id: true, nome: true } },
         revisadoPor: { select: { id: true, nome: true } },
+        revisaoImportada: { select: { id: true } },
         _count: { select: { comentarios: true } },
       },
     });

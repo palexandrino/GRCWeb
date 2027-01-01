@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 — Revisões de acesso do GovernorWeb como evidência (janeiro de 2027)
+
+- **Revisões de acesso como evidência:** nos controles que medem a revisão de acesso (mapeiam `access.days_since_last_review` ou `access.revocations_not_applied`), cada revisão encerrada no GovernorWeb (v0.3.0-alpha.4 ou mais novo) vira, uma única vez por controle, uma evidência *Em análise* com um resumo em texto: escopo, datas, contas revisadas, decisões, revogações aplicadas e o JSON que recalcula o hash. O auditor aprova ou rejeita pelo fluxo de sempre. Revisão com item sem decisão ou revogação não aplicada vem com aviso na descrição. No máximo 20 por sincronização.
+- **Sugestão de métricas pelas normas:** no controle, as métricas do catálogo do GovernorWeb cujas referências (ISO 27001, PCI DSS, CIS, LGPD, NIST CSF) batem com os requisitos mapeados aparecem como sugestão, com o motivo e o limiar do catálogo, para mapear com um clique. A comparação tolera as variações de escrita das normas e dos itens.
+- **Evidências:** a evidência importada sai em nome do ADMIN que cadastrou o token, marcada como "via GovernorWeb". Entram só as revisões mais novas que a última importada no controle (na primeira vez, só a mais recente). Ao aprovar, o prazo do controle conta do encerramento da revisão, e uma revisão mais antiga não substitui uma mais nova já aprovada.
+- **Segurança:** só agregados do GovernorWeb (sem login nem nome de pessoa); hash de cada revisão conferido na chegada; registro da importação imutável no banco (só perde a evidência se o ADMIN a excluir, e então a revisão não volta sozinha); índice único por revisão e controle (sincronizações em paralelo não duplicam); arquivo gerado pelo próprio GRCWeb, em texto, pelo mesmo armazenamento das evidências; falha na leitura das revisões vira aviso sem desfazer as métricas; a rota só é consultada quando algum controle mede a revisão de acesso. Modelo de ameaças: T25 atualizado.
+- **Revisão de segurança independente antes da publicação**, sem achado de severidade alta, com os achados corrigidos:
+  - a evidência importada não tinha remetente, e um ADMIN sozinho podia cadastrar um token de um GovernorWeb dele, importar uma revisão fabricada e aprovar: agora a evidência sai em nome de quem cadastrou o token, que não a aprova;
+  - campos extras do GovernorWeb iam inteiros para o arquivo e para o banco (um produtor com bug podia mandar login e motivo, ou encher o disco): agora só os campos da versão 1, com números e datas coerentes e até 4 KB por revisão;
+  - caracteres de controle, de direção de texto e separadores de linha Unicode no nome da revisão, e um id de organização que não fosse UUID, forjavam linhas no resumo: agora são removidos, o JSON do arquivo sai só em ASCII e a organização precisa ser UUID;
+  - o registro da importação podia ser apagado (e a revisão voltava duplicada) ou truncado: agora o banco recusa, salvo na exclusão do controle;
+  - até 730 dias de revisões antigas entravam para análise e a aprovação de uma antiga renovava o controle: agora só entram as novas e o prazo conta do encerramento;
+  - a sugestão de métricas confundia versões da mesma norma (ISO 27001:2013 e 2022, PCI DSS 3.2.1 e 4.0.1): agora a versão faz parte da comparação;
+  - revisões repetidas na resposta são recusadas, e a contagem de evidências vale mesmo se a importação falhar no meio.
+
 ## 0.9.0 — Monitoramento contínuo pelo GovernorWeb (janeiro de 2027)
 
 - **Integração com o GovernorWeb:** o GovernorWeb mede (catálogo versionado de métricas de identidade e postura, só agregados, por API com token só leitura) e o GRCWeb julga. Em cada controle, AUDITOR e ADMIN mapeiam métricas com limiar (=, ≤, ≥) e severidade do desvio; o catálogo sugere o ponto de partida.
