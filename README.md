@@ -44,6 +44,8 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 🧪 **Testes de controle** | Resultado por ciclo (passou, falhou, não testado), método e amostra, separando "tem evidência" de "o controle funciona". O responsável não testa o próprio controle e o registro é imutável no banco. |
 | 🔎 **Achados e planos de ação (CAPA)** | Teste reprovado ou controle vencido abre achado sozinho, com prazo pela severidade. Ações corretivas e preventivas com responsável e prazo; encerrar exige o plano concluído e a eficácia verificada por quem não é o responsável. |
 | 📡 **Monitoramento contínuo pelo GovernorWeb** | Cada controle pode ter métricas do [GovernorWeb](https://github.com/palexandrino/GovernorWeb) mapeadas com limiar (ex.: "administradores sem MFA = 0"). A sincronização diária confere o hash e grava a leitura como evidência automática, e abre um achado quando a métrica sai do limiar, vem sem dado suficiente, fica velha ou some. Se o último teste diz "passou" e a métrica diz o contrário, o controle mostra a divergência. |
+| 🧭 **Sugestão de métricas pelas normas** | O GRCWeb cruza os requisitos do controle (ex.: ISO 27001 A.5.18, PCI DSS 7.2.4) com as referências do catálogo do GovernorWeb e sugere as métricas que servem para aquele controle, para mapear com um clique e o limiar do catálogo. *(v0.10.0)* |
+| 🪪 **Revisões de acesso como evidência** | Cada nova revisão de acesso encerrada no GovernorWeb entra como evidência *Em análise* nos controles que medem a revisão de acesso, com um resumo (contas revisadas, decisões, revogações aplicadas) e o hash conferido. Sai em nome de quem cadastrou o token, que por isso não a aprova: outro auditor decide, e o prazo do controle conta do encerramento da revisão. *(v0.10.0)* |
 | 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
@@ -76,6 +78,11 @@ O último teste, os achados abertos, os riscos que o controle mitiga, o históri
 Métricas do GovernorWeb mapeadas no controle, com limiar e a última leitura (valor, data do dado e hash do snapshot). Fora do limiar, o achado abre sozinho; com o último teste "passou" e a métrica dizendo o contrário, o controle mostra a divergência.
 
 <img src="docs/screenshots/controle-indicadores.png" alt="Controle de MFA com três métricas do GovernorWeb fora do limiar, achados de métrica abertos e aviso de divergência com o último teste aprovado" width="100%">
+
+### Revisão de acesso do GovernorWeb como evidência
+No controle de revisão de acessos privilegiados, as métricas de revisão sugeridas pelas normas (ISO A.5.18 e PCI DSS 7.2.4) e as revisões encerradas no GovernorWeb aguardando a análise do auditor, com o resumo e o hash.
+
+<img src="docs/screenshots/controle-revisao-acesso.png" alt="Controle de revisão de acessos com métricas sugeridas pelas normas e evidências de revisão de acesso importadas do GovernorWeb em análise" width="100%">
 
 <details>
 <summary><b>Registro de teste do controle</b></summary>
@@ -423,7 +430,7 @@ A mesma chamada abre um achado para cada controle vencido (no máximo um aberto 
 1. No GovernorWeb, crie um token em **Configurações → Integração com o GRCWeb** (só leitura, com validade).
 2. Defina `GOVERNORWEB_URL` no ambiente do GRCWeb (HTTPS; HTTP só para `localhost` fora de produção). A URL nunca vem do painel, para o painel não conseguir apontar a aplicação para outro endereço.
 3. Em **Administração → Integrações**, cole o token (fica cifrado no banco e nunca volta para a tela) e clique em **Sincronizar agora**. O catálogo de métricas aparece nos controles.
-4. Em cada controle, mapeie as métricas com o limiar esperado (o catálogo sugere um ponto de partida).
+4. Em cada controle, mapeie as métricas com o limiar esperado. O controle sugere as métricas cujas referências normativas batem com os requisitos dele, já com o limiar do catálogo.
 5. Agende a sincronização diária com o mesmo segredo dos alertas:
 
 ```bash
@@ -432,6 +439,14 @@ curl -X POST https://seu-dominio/api/cron/sincronizar-governorweb \
 ```
 
 Cada sincronização confere o hash de cada métrica e grava uma leitura por mapeamento ativo: valor, data do dado, hash, versão do catálogo e o JSON da métrica como veio (que recalcula o hash depois). A leitura não pode ser alterada nem apagada no banco; remover o mapeamento só o desativa, e o histórico sai apenas com a exclusão do controle, como os testes. Abre um achado de origem *Métrica do GovernorWeb* (no máximo um aberto por mapeamento) quando a métrica sai do limiar, vem indeterminada (sem dado suficiente), tem dado com mais de 72 horas ou some do GovernorWeb. Fechar o achado continua manual, com a eficácia verificada, mesmo que a métrica volte ao limiar. Leitura com mais de 48 horas aparece como desatualizada no controle. Um token de outra organização do GovernorWeb para a sincronização até ser cadastrado de novo.
+
+**Revisões de acesso (v0.10.0, GovernorWeb v0.3.0-alpha.4 ou mais novo).** Quando algum controle mapeia `access.days_since_last_review` ou `access.revocations_not_applied`, a sincronização também lê as revisões de acesso encerradas no GovernorWeb (só agregados, sem login nem nome de pessoa), confere o hash de cada uma e cria, uma única vez por revisão e controle, uma evidência *Em análise* com um arquivo de texto: escopo, datas, contas revisadas, decisões, situação das revogações e o JSON que recalcula o hash.
+
+- Entram só as revisões encerradas depois da última importada naquele controle; na primeira vez, só a mais recente (histórico antigo não renova o controle).
+- A evidência sai **em nome do ADMIN que cadastrou o token**, e a segregação de funções de sempre impede que ele a aprove: outro auditor ou administrador decide. Token cadastrado antes da v0.10.0 precisa ser cadastrado de novo para as revisões entrarem.
+- Ao aprovar, o prazo do controle conta a partir do **encerramento da revisão**, e uma revisão mais antiga não substitui uma mais nova já aprovada.
+- Revisão com item sem decisão ou revogação não aplicada vem com aviso na descrição. No máximo 20 evidências novas por sincronização. Evidência excluída não volta sozinha.
+- O GRCWeb aceita do GovernorWeb exatamente os campos agregados da versão 1, com números e datas coerentes e no máximo 4 KB por revisão. Campo a mais, hash adulterado ou GovernorWeb antigo (sem a rota) viram aviso em Integrações, sem desfazer as leituras das métricas.
 
 ### Comandos
 
@@ -474,12 +489,13 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] Aceitar o MFA do provedor de identidade quando o login for por SSO (v0.5.0).
 - [x] **Desligamento refletido no acesso:** conta desativada no diretório perde o acesso ao GRCWeb no próximo login (v0.5.0).
 
-### ✅ Fase 3 — Testes de controle, achados e integração com o GovernorWeb (v0.6.0, v0.7.0 e v0.9.0, entregue)
+### ✅ Fase 3 — Testes de controle, achados e integração com o GovernorWeb (v0.6.0, v0.7.0, v0.9.0 e v0.10.0, entregue)
 - [x] **Testes de controle** (v0.7.0) com resultado (passou, falhou, não testado), separando "tem evidência" de "o controle funciona", com histórico por ciclo.
 - [x] **Achados e planos de ação (CAPA)** (v0.7.0): controle vencido ou teste reprovado abre um achado com responsável, prazo e acompanhamento.
 - [x] **Exceções e aceite de risco com validade:** justificativa, aprovador e data de expiração (v0.6.0).
 - [x] **Monitoramento contínuo pelo GovernorWeb** (v0.9.0): cada controle pode ser ligado a métricas do catálogo do GovernorWeb (ex.: "administradores sem MFA = 0"). O valor coletado vira evidência automática, o desvio do limiar abre um achado e a divergência com o último teste aparece no controle.
-- [ ] **Revisões de acesso do GovernorWeb como evidência** de controles como ISO A.5.18 e PCI DSS 7.2.4 (quando a revisão de acesso entrar no GovernorWeb).
+- [x] **Revisões de acesso do GovernorWeb como evidência** (v0.10.0) de controles como ISO A.5.18 e PCI DSS 7.2.4, com o hash conferido e a aprovação do auditor.
+- [x] **Sugestão de métricas pelas normas** (v0.10.0): o controle sugere as métricas do GovernorWeb que atendem aos requisitos dele.
 
 ### 🤖 Fase 4 — Agente de IA para pré-avaliação
 - [ ] **Parecer preliminar da evidência:** confere se o arquivo combina com o controle (período, escopo, aprovação, completude), sugere requisitos atendidos e avisa sobre dado pessoal ou segredo exposto no arquivo.

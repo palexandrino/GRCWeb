@@ -2,9 +2,12 @@
 //
 // Indicadores do GovernorWeb no controle: métricas mapeadas, limiar, última leitura (valor, data do
 // dado e hash do snapshot) e a divergência com o último teste. AUDITOR e ADMIN mapeiam e removem.
+// Desde a v0.10.0, sugere as métricas cujas referências normativas batem com os requisitos do
+// controle (src/lib/governorweb-sugestoes.ts), para mapear com um clique e o limiar do catálogo.
 "use client";
 
 import { useEffect, useState } from "react";
+import { sugerirMetricas, type RequisitoDoControle } from "@/lib/governorweb-sugestoes";
 
 export type Indicador = {
   id: string;
@@ -22,7 +25,21 @@ const SIMBOLO = { MENOR_OU_IGUAL: "≤", MAIOR_OU_IGUAL: "≥", IGUAL: "=" } as 
 const DO_CATALOGO = { "<=": "MENOR_OU_IGUAL", ">=": "MAIOR_OU_IGUAL", "=": "IGUAL" } as const;
 const campo = "bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-teal-600";
 
-export default function IndicadoresGovernorWeb({ controleId, indicadores, divergencia, podeEditar, aoAlterar }: { controleId: string; indicadores: Indicador[]; divergencia: boolean; podeEditar: boolean; aoAlterar: () => void }) {
+export default function IndicadoresGovernorWeb({
+  controleId,
+  indicadores,
+  divergencia,
+  podeEditar,
+  aoAlterar,
+  requisitos = [],
+}: {
+  controleId: string;
+  indicadores: Indicador[];
+  divergencia: boolean;
+  podeEditar: boolean;
+  aoAlterar: () => void;
+  requisitos?: RequisitoDoControle[];
+}) {
   const [catalogo, setCatalogo] = useState<Definicao[]>([]);
   const [codigo, setCodigo] = useState("");
   const [operador, setOperador] = useState<Indicador["operador"]>("IGUAL");
@@ -39,6 +56,20 @@ export default function IndicadoresGovernorWeb({ controleId, indicadores, diverg
 
   const titulo = (c: string) => catalogo.find((m) => m.codigo === c)?.titulo ?? c;
   const disponiveis = catalogo.filter((m) => !indicadores.some((i) => i.codigo === m.codigo));
+  const sugestoes = podeEditar ? sugerirMetricas(catalogo, requisitos, new Set(indicadores.map((i) => i.codigo))) : [];
+
+  async function mapearSugestao(s: (typeof sugestoes)[number]) {
+    if (!s.limiarSugerido) return escolher(s.codigo);
+    setMensagem(null);
+    const res = await fetch(`/api/controles/${controleId}/metricas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codigo: s.codigo, operador: DO_CATALOGO[s.limiarSugerido.operador], limiar: s.limiarSugerido.valor, severidadeDesvio: "ALTA" }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return setMensagem((json.message as string | undefined) ?? "Não foi possível mapear.");
+    aoAlterar();
+  }
 
   function escolher(c: string) {
     setCodigo(c);
@@ -126,6 +157,27 @@ export default function IndicadoresGovernorWeb({ controleId, indicadores, diverg
           </tbody>
         </table>
       )}
+      {sugestoes.length ? (
+        <div className="px-5 py-4 border-t border-slate-800">
+          <p className="text-xs font-semibold text-slate-300">Sugeridas pelas normas deste controle</p>
+          <ul className="mt-2 space-y-2">
+            {sugestoes.map((s) => (
+              <li key={s.codigo} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block text-sm text-slate-200">{s.titulo}</span>
+                  <span className="block text-[11px] text-slate-500">
+                    <code>{s.codigo}</code> · atende {s.motivos.join(", ")}
+                    {s.limiarSugerido ? ` · limiar sugerido ${SIMBOLO[DO_CATALOGO[s.limiarSugerido.operador]]} ${s.limiarSugerido.valor}` : ""}
+                  </span>
+                </span>
+                <button type="button" onClick={() => void mapearSugestao(s)} className="rounded-lg border border-teal-700 px-3 py-1 text-xs font-semibold text-teal-200 hover:bg-teal-900/40 cursor-pointer">
+                  {s.limiarSugerido ? "Mapear com o limiar sugerido" : "Escolher limiar"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {podeEditar ? (
         catalogo.length === 0 ? (
           <p className="px-5 py-3 text-xs text-slate-500 border-t border-slate-800">O catálogo aparece depois da primeira sincronização com o GovernorWeb (Administração → Integrações).</p>

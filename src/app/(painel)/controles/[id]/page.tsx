@@ -231,7 +231,7 @@ export default function DetalheControlePage() {
       </section>
 
       {/* INDICADORES DO GOVERNORWEB */}
-      <IndicadoresGovernorWeb controleId={controle.id} indicadores={detalhe.indicadores ?? []} divergencia={detalhe.divergencia} podeEditar={podeTestar} aoAlterar={() => void carregar().then((d) => { setDetalhe(d); setAgora(Date.now()); }).catch((e) => setErro(mensagemDeErro(e, "Erro ao recarregar o controle.")))} />
+      <IndicadoresGovernorWeb requisitos={controle.controlesRequisitos.map((cr) => ({ norma: cr.requisito.norma.nome, codigo: cr.requisito.codigo }))} controleId={controle.id} indicadores={detalhe.indicadores ?? []} divergencia={detalhe.divergencia} podeEditar={podeTestar} aoAlterar={() => void carregar().then((d) => { setDetalhe(d); setAgora(Date.now()); }).catch((e) => setErro(mensagemDeErro(e, "Erro ao recarregar o controle.")))} />
 
       {/* HISTÓRICO DE TESTES */}
       {detalhe.testes.length > 0 && (

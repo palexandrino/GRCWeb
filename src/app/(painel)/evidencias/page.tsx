@@ -24,6 +24,7 @@ type Evidencia = {
   descricao: string | null;
   periodoReferencia: string | null;
   enviadoPor: Pessoa;
+  revisaoImportada?: { id: string } | null; // revisão de acesso importada do GovernorWeb, em nome de quem cadastrou o token (v0.10.0)
   revisadoPor: Pessoa;
   revisadoEm: string | null;
   parecer: string | null;
@@ -618,7 +619,7 @@ export default function EvidenciasPage() {
                       <span className="inline-block max-w-[220px] truncate align-middle text-xs text-slate-300 bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-full" title={ev.controle.nome}>{ev.controle.nome}</span>
                     </td>
                     <td className="px-6 py-4 hidden lg:table-cell">
-                      <p className="text-xs text-slate-300">{ev.enviadoPor?.nome ?? "—"}</p>
+                      <p className="text-xs text-slate-300">{ev.enviadoPor?.nome ?? "—"}{ev.revisaoImportada ? " · via GovernorWeb" : ""}</p>
                       <p className="text-xs text-slate-500">{formatarData(ev.dataUpload)}</p>
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -689,7 +690,7 @@ export default function EvidenciasPage() {
                 </div>
                 <div>
                   <dt className="text-slate-500 uppercase tracking-wider font-semibold text-[11px]">Enviada por</dt>
-                  <dd className="text-slate-200 mt-1">{selecionada.enviadoPor?.nome ?? "—"}</dd>
+                  <dd className="text-slate-200 mt-1">{selecionada.enviadoPor?.nome ?? "—"}{selecionada.revisaoImportada ? " (importada do GovernorWeb com o token dele)" : ""}</dd>
                   <dd className="text-slate-500">{formatarData(selecionada.dataUpload)}</dd>
                 </div>
                 <div>

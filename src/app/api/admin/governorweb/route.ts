@@ -43,7 +43,7 @@ export async function PUT(req: NextRequest) {
   const v = tokenSchema.safeParse(await lerJson(req));
   if (!v.success) return erroValidacao(primeiraMensagem(v.error));
   try {
-    const prefixo = await guardarToken(v.data.token);
+    const prefixo = await guardarToken(v.data.token, sessao.usuario.id);
     await prisma.logAtividade.create({ data: { usuarioId: sessao.usuario.id, acao: "GOVERNORWEB_TOKEN", detalhes: `Cadastrou o token do GovernorWeb ${prefixo}.`, ip: obterIp(req) } });
     return NextResponse.json({ success: true, data: { tokenPrefixo: prefixo } });
   } catch (erro) {

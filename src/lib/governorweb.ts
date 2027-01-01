@@ -15,6 +15,7 @@ import { z } from "zod";
 import { prisma } from "./prisma";
 import { cifrar, decifrar } from "./cripto";
 import { prazoPadrao } from "./achados";
+import { excluirArquivo, salvarArquivo } from "./storage";
 
 export const OPERADORES_LIMIAR = ["MENOR_OU_IGUAL", "MAIOR_OU_IGUAL", "IGUAL"] as const;
 export type OperadorLimiar = (typeof OPERADORES_LIMIAR)[number];
@@ -79,7 +80,8 @@ export function hashDoSnapshot(versaoCatalogo: string, metrica: Record<string, u
 
 export const respostaMetricasSchema = z.object({
   versaoCatalogo: z.string().min(1).max(40),
-  organizacaoId: z.string().min(1).max(64),
+  // UUID: o id entra no resumo das revisões importadas e não pode levar quebra de linha.
+  organizacaoId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
   geradoEm: z.iso.datetime(),
   metricas: z.array(metricaSchema).max(500),
 });
@@ -156,6 +158,186 @@ async function buscar(url: URL, caminho: string, token: string, fetchImpl: typeo
   }
 }
 
+// ─── Revisões de acesso do GovernorWeb como evidência (v0.10.0) ──────────────────────────────────
+
+/** Métricas que dizem "este controle é de revisão de acesso": quem as mapeia recebe as revisões como evidência. */
+export const CODIGOS_REVISAO = ["access.days_since_last_review", "access.revocations_not_applied"];
+/** No máximo tantas evidências novas por sincronização (o resto entra nas próximas). */
+export const LIMITE_EVIDENCIAS_REVISAO = 20;
+const ESCOPOS_REVISAO = ["PRIVILEGIADAS", "CONVIDADOS", "CONECTOR", "INATIVAS_90D"] as const;
+const ROTULO_ESCOPO: Record<(typeof ESCOPOS_REVISAO)[number], string> = {
+  PRIVILEGIADAS: "contas com role privilegiada",
+  CONVIDADOS: "convidados",
+  CONECTOR: "todas as contas de um conector",
+  INATIVAS_90D: "contas sem login há 90 dias",
+};
+const contagem = z.number().int().min(0).max(1_000_000);
+
+// Estrito: exatamente os campos da versão 1 (o hash do GovernorWeb cobre só eles). Campo a mais é
+// recusado, para nada além de agregados entrar no GRCWeb; campo novo vem com nova versão da API.
+const revisaoSchema = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+  nome: z.string().max(200),
+  escopo: z.enum(ESCOPOS_REVISAO),
+  conector: z.string().max(200).nullable(),
+  abertaEm: z.iso.datetime(),
+  prazoEm: z.iso.datetime(),
+  encerradaEm: z.iso.datetime(),
+  itens: contagem,
+  manter: contagem,
+  revogar: contagem,
+  semDecisao: contagem,
+  revogacoes: z.object({ aplicadas: contagem, pendentes: contagem, indeterminadas: contagem }),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+}).superRefine((r, ctx) => {
+  // Números e datas coerentes entre si: um resumo incoerente não vira evidência.
+  if (r.itens !== r.manter + r.revogar + r.semDecisao) ctx.addIssue({ code: "custom", message: "itens ≠ manter + revogar + sem decisão" });
+  if (r.revogacoes.aplicadas + r.revogacoes.pendentes + r.revogacoes.indeterminadas !== r.revogar) ctx.addIssue({ code: "custom", message: "revogações ≠ revogar" });
+  const aberta = Date.parse(r.abertaEm);
+  const encerrada = Date.parse(r.encerradaEm);
+  if (!(aberta <= encerrada && encerrada <= Date.now() + 5 * 60_000 && Date.parse(r.prazoEm) >= aberta)) ctx.addIssue({ code: "custom", message: "datas incoerentes" });
+});
+export type RevisaoGovernorWeb = z.infer<typeof revisaoSchema>;
+/** Resumo recebido acima disso (JSON canônico) é recusado: só agregados cabem folgados. */
+const TAMANHO_MAXIMO_REVISAO = 4096;
+
+export const respostaRevisoesSchema = z.object({
+  versao: z.string().min(1).max(10),
+  geradoEm: z.iso.datetime(),
+  revisoes: z.array(revisaoSchema).max(200),
+});
+
+/** Recalcula o hash da revisão como o GovernorWeb: versão da API + revisão sem o próprio hash. */
+export function hashDaRevisao(versao: string, revisao: Record<string, unknown>): string {
+  const semHash = Object.fromEntries(Object.entries(revisao).filter(([k]) => k !== "hash"));
+  return createHash("sha256").update(jsonCanonico({ versao, ...semHash }), "utf8").digest("hex");
+}
+
+const dataBr = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const dataIsoSp = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+/**
+ * Texto vindo de fora: sem caracteres de controle, de formatação (inclusive os de direção de texto)
+ * e separadores de linha Unicode, que forjariam linhas no resumo; e com tamanho limitado.
+ */
+const limpo = (t: string, max: number) => t.replace(/[\p{Cc}\p{Cf}\u2028\u2029\u0085]/gu, " ").slice(0, max);
+/** JSON só em ASCII (\uXXXX para o resto): o mesmo valor, sem caractere que um visualizador leia como quebra ou inversão. */
+const jsonAscii = (valor: unknown) => jsonCanonico(valor).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/** Resumo em texto que vai como arquivo da evidência: legível para o auditor e com o JSON que recalcula o hash. */
+export function textoDaEvidenciaRevisao(r: RevisaoGovernorWeb, versao: string, organizacao: string, lidoEm: Date, bruto: Record<string, unknown>): string {
+  const decididos = r.manter + r.revogar;
+  const linhas = [
+    "GovernorWeb — resumo de revisão de acesso",
+    "=========================================",
+    "",
+    `Revisão: ${limpo(r.nome, 200)}`,
+    `Escopo: ${ROTULO_ESCOPO[r.escopo]}${r.conector ? ` (${limpo(r.conector, 200)})` : ""}`,
+    `Aberta em ${dataBr(r.abertaEm)}, prazo ${dataBr(r.prazoEm)}, encerrada em ${dataBr(r.encerradaEm)}`,
+    "",
+    `Contas revisadas: ${r.itens}`,
+    `  Manter: ${r.manter}`,
+    `  Revogar: ${r.revogar}`,
+    `  Sem decisão: ${r.semDecisao}`,
+    `Cobertura das decisões: ${r.itens ? Math.floor((decididos / r.itens) * 100) : 0}%`,
+    "",
+    "Revogações na coleta mais recente do GovernorWeb (no momento da leitura):",
+    `  Aplicadas: ${r.revogacoes.aplicadas}`,
+    `  Acesso ainda existe: ${r.revogacoes.pendentes}`,
+    `  Sem coleta da conta: ${r.revogacoes.indeterminadas}`,
+    "",
+    "A decisão de cada conta (quem decidiu, quando e o motivo) fica no GovernorWeb, que exporta a campanha em CSV.",
+    "No GovernorWeb, ninguém revisa o próprio acesso e a foto das contas é gravada pelo banco na abertura.",
+    "",
+    `Origem: GovernorWeb, organização ${limpo(organizacao, 64)}, revisão ${r.id}`,
+    `Lido pelo GRCWeb em ${lidoEm.toISOString()}`,
+    `Hash SHA-256 do resumo (API de revisões, versão ${versao}): ${r.hash}`,
+    "",
+    "Conteúdo exato recebido (JSON canônico; com a versão, recalcula o hash acima):",
+    jsonAscii(bruto),
+    "",
+  ];
+  return linhas.join("\n");
+}
+
+type ControleRevisao = { id: string; nome: string };
+
+/**
+ * Lê as revisões encerradas no GovernorWeb e cria, em cada controle que mede a revisão de acesso,
+ * uma evidência EM_ANALISE com o resumo (o auditor aprova ou rejeita). Só entram as revisões mais
+ * novas que a última importada naquele controle; na primeira vez, só a mais recente (histórico velho
+ * não renova o controle). A evidência sai em nome de quem responde pela importação (o ADMIN que
+ * cadastrou o token): a segregação de funções de sempre impede que ele mesmo a aprove.
+ * `contador` é atualizado a cada evidência criada, para a contagem valer mesmo se algo falhar no meio.
+ */
+async function importarRevisoes(
+  url: URL,
+  token: string,
+  fetchImpl: typeof fetch,
+  controles: ControleRevisao[],
+  organizacao: string,
+  responsavelId: string | null,
+  agora: Date,
+  contador: { evidenciasRevisao: number },
+): Promise<void> {
+  if (!responsavelId) throw new ErroGovernorWeb("cadastre o token de novo em Integrações (é preciso saber quem responde pela importação).");
+  const bruto = await buscar(url, "/api/v1/revisoes", token, fetchImpl);
+  const resposta = respostaRevisoesSchema.safeParse(bruto);
+  if (!resposta.success) throw new ErroGovernorWeb("Revisões do GovernorWeb em formato inesperado.");
+  const listaBruta = (bruto as { revisoes: Record<string, unknown>[] }).revisoes ?? [];
+  const brutas = new Map(listaBruta.map((x) => [x.id as string, x]));
+  if (brutas.size !== listaBruta.length) throw new ErroGovernorWeb("O GovernorWeb devolveu revisões repetidas.");
+  for (const r of resposta.data.revisoes) {
+    const bruta = brutas.get(r.id) ?? {};
+    if (jsonCanonico(bruta).length > TAMANHO_MAXIMO_REVISAO) throw new ErroGovernorWeb(`A revisão ${r.id} veio grande demais para um resumo.`);
+    if (hashDaRevisao(resposta.data.versao, bruta) !== r.hash) throw new ErroGovernorWeb(`O hash da revisão ${r.id} não confere com o conteúdo recebido.`);
+  }
+  const ordenadas = [...resposta.data.revisoes].sort((a, b) => Date.parse(a.encerradaEm) - Date.parse(b.encerradaEm));
+  for (const c of controles) {
+    const ultima = await prisma.revisaoAcessoImportada.findFirst({ where: { controleId: c.id }, orderBy: { encerradaEm: "desc" }, select: { encerradaEm: true } });
+    const candidatas = ultima ? ordenadas.filter((r) => Date.parse(r.encerradaEm) > ultima.encerradaEm.getTime()) : ordenadas.slice(-1);
+    for (const r of candidatas) {
+      if (contador.evidenciasRevisao >= LIMITE_EVIDENCIAS_REVISAO) return;
+      const bruta = brutas.get(r.id) ?? {};
+      const nomeArquivo = `revisao-acesso-${dataIsoSp(r.encerradaEm)}-${r.id.slice(0, 8)}.txt`;
+      const upload = await salvarArquivo(new File([textoDaEvidenciaRevisao(r, resposta.data.versao, organizacao, agora, bruta)], nomeArquivo, { type: "text/plain" }));
+      const alertas = [r.semDecisao ? `${r.semDecisao} sem decisão` : null, r.revogacoes.pendentes ? `${r.revogacoes.pendentes} revogação(ões) ainda não aplicada(s)` : null].filter(Boolean);
+      try {
+        await prisma.$transaction(async (tx) => {
+          const ev = await tx.evidencia.create({
+            data: {
+              controleId: c.id,
+              urlArquivo: upload.urlArquivo,
+              nomeArquivo: upload.nomeArquivo,
+              status: "EM_ANALISE",
+              descricao: limpo(
+                `Revisão de acesso do GovernorWeb: ${r.nome} (${ROTULO_ESCOPO[r.escopo]}). ${r.itens} conta(s): ${r.manter} manter, ${r.revogar} revogar${alertas.length ? `; atenção: ${alertas.join(", ")}` : ""}. Importada automaticamente; confira antes de aprovar.`,
+                1000,
+              ),
+              periodoReferencia: `Revisão aberta em ${dataBr(r.abertaEm)} e encerrada em ${dataBr(r.encerradaEm)}`,
+              enviadoPorId: responsavelId,
+            },
+          });
+          await tx.revisaoAcessoImportada.create({
+            data: { revisaoGovernorWebId: r.id, organizacaoGovernorWeb: organizacao, controleId: c.id, evidenciaId: ev.id, hash: r.hash, encerradaEm: new Date(r.encerradaEm), snapshot: bruta as object },
+          });
+          await tx.logAtividade.create({
+            data: {
+              usuarioId: responsavelId,
+              acao: "EVIDENCIA_GOVERNORWEB",
+              detalhes: `Revisão de acesso do GovernorWeb (${r.id.slice(0, 8)}, encerrada em ${dataBr(r.encerradaEm)}) importada como evidência em análise no controle "${c.nome}", em nome de quem cadastrou o token.`,
+            },
+          });
+        });
+        contador.evidenciasRevisao++;
+      } catch (erro: unknown) {
+        await excluirArquivo(upload.urlArquivo).catch(() => undefined);
+        // P2002: outra sincronização importou ao mesmo tempo (índice único por revisão e controle).
+        if ((erro as { code?: string })?.code !== "P2002") throw erro;
+      }
+    }
+  }
+}
+
 export interface ResultadoSincronizacao {
   status: "ok" | "nao_configurado" | "erro";
   mensagem: string;
@@ -163,13 +345,14 @@ export interface ResultadoSincronizacao {
   desvios: number;
   achadosAbertos: number;
   ausentes: string[];
+  evidenciasRevisao: number;
 }
 
 /** Lê catálogo e métricas, grava uma leitura por mapeamento e abre achado nos desvios. */
 export async function sincronizarGovernorWeb(opcoes: { agora?: Date; fetchImpl?: typeof fetch; usuarioId?: string | null } = {}): Promise<ResultadoSincronizacao> {
   const agora = opcoes.agora ?? new Date();
   const fetchImpl = opcoes.fetchImpl ?? fetch;
-  const vazio = { leituras: 0, desvios: 0, achadosAbertos: 0, ausentes: [] as string[] };
+  const vazio = { leituras: 0, desvios: 0, achadosAbertos: 0, ausentes: [] as string[], evidenciasRevisao: 0 };
 
   let url: URL | null;
   try {
@@ -275,6 +458,17 @@ export async function sincronizarGovernorWeb(opcoes: { agora?: Date; fetchImpl?:
     }
 
     const avisos: string[] = [];
+    // Revisões de acesso como evidência: só quando algum controle mede a revisão de acesso (poupa o
+    // limite de consultas do token). Falha aqui vira aviso, sem desfazer as leituras das métricas.
+    const controlesRevisao = [...new Map(mapeamentos.filter((m) => CODIGOS_REVISAO.includes(m.codigo)).map((m) => [m.controle.id, { id: m.controle.id, nome: m.controle.nome }])).values()];
+    if (controlesRevisao.length) {
+      try {
+        await importarRevisoes(url, token, fetchImpl, controlesRevisao, metricas.data.organizacaoId, integracao.tokenCadastradoPorId, agora, r);
+      } catch (erro) {
+        if (!(erro instanceof ErroGovernorWeb)) console.error("[governorweb] revisões", erro instanceof Error ? erro.name : "erro");
+        avisos.push(`Revisões de acesso não importadas: ${erro instanceof ErroGovernorWeb ? erro.message : "falha inesperada."}`);
+      }
+    }
     if (r.ausentes.length) avisos.push(`Métricas mapeadas que o GovernorWeb não devolveu: ${r.ausentes.slice(0, 10).join(", ")}.`);
     if (integracao.versaoCatalogo && integracao.versaoCatalogo !== catalogo.data.versaoCatalogo) {
       avisos.push(`O catálogo do GovernorWeb mudou de ${integracao.versaoCatalogo} para ${catalogo.data.versaoCatalogo}: revise os mapeamentos.`);
@@ -290,7 +484,7 @@ export async function sincronizarGovernorWeb(opcoes: { agora?: Date; fetchImpl?:
         ultimoErro: avisos.length ? avisos.join(" ") : null,
       },
     });
-    const mensagem = `Sincronização com o GovernorWeb: ${r.leituras} leitura(s), ${r.desvios} desvio(s), ${r.achadosAbertos} achado(s) aberto(s).`;
+    const mensagem = `Sincronização com o GovernorWeb: ${r.leituras} leitura(s), ${r.desvios} desvio(s), ${r.achadosAbertos} achado(s) aberto(s)${r.evidenciasRevisao ? `, ${r.evidenciasRevisao} evidência(s) de revisão de acesso para análise` : ""}.`;
     await prisma.logAtividade.create({ data: { usuarioId: opcoes.usuarioId ?? null, acao: "GOVERNORWEB_SINCRONIZADO", detalhes: mensagem } });
     return { status: "ok", mensagem, ...r };
   } catch (erro) {
@@ -304,14 +498,15 @@ export async function sincronizarGovernorWeb(opcoes: { agora?: Date; fetchImpl?:
 }
 
 /** Guarda o token cifrado (o painel nunca lê de volta). */
-export async function guardarToken(token: string): Promise<string> {
+export async function guardarToken(token: string, cadastradoPorId: string | null = null): Promise<string> {
   if (!FORMATO_TOKEN.test(token)) throw new ErroGovernorWeb("Token em formato inválido (esperado gwm_...).");
   const prefixo = token.slice(0, 12);
   await prisma.integracaoGovernorWeb.upsert({
     where: { id: "governorweb" },
     // Token novo pode ser de outra organização do GovernorWeb: a próxima sincronização fixa a nova.
-    update: { tokenCifrado: cifrar(token), tokenPrefixo: prefixo, ultimoErro: null, organizacaoGovernorWeb: null },
-    create: { id: "governorweb", tokenCifrado: cifrar(token), tokenPrefixo: prefixo },
+    // Quem cadastra responde pelas evidências importadas com ele (e não as aprova).
+    update: { tokenCifrado: cifrar(token), tokenPrefixo: prefixo, ultimoErro: null, organizacaoGovernorWeb: null, tokenCadastradoPorId: cadastradoPorId },
+    create: { id: "governorweb", tokenCifrado: cifrar(token), tokenPrefixo: prefixo, tokenCadastradoPorId: cadastradoPorId },
   });
   return prefixo;
 }
