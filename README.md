@@ -46,6 +46,7 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 📡 **Monitoramento contínuo pelo GovernorWeb** | Cada controle pode ter métricas do [GovernorWeb](https://github.com/palexandrino/GovernorWeb) mapeadas com limiar (ex.: "administradores sem MFA = 0"). A sincronização diária confere o hash e grava a leitura como evidência automática, e abre um achado quando a métrica sai do limiar, vem sem dado suficiente, fica velha ou some. Se o último teste diz "passou" e a métrica diz o contrário, o controle mostra a divergência. |
 | 🧭 **Sugestão de métricas pelas normas** | O GRCWeb cruza os requisitos do controle (ex.: ISO 27001 A.5.18, PCI DSS 7.2.4) com as referências do catálogo do GovernorWeb e sugere as métricas que servem para aquele controle, para mapear com um clique e o limiar do catálogo. *(v0.10.0)* |
 | 🪪 **Revisões de acesso como evidência** | Cada nova revisão de acesso encerrada no GovernorWeb entra como evidência *Em análise* nos controles que medem a revisão de acesso, com um resumo (contas revisadas, decisões, revogações aplicadas) e o hash conferido. Sai em nome de quem cadastrou o token, que por isso não a aprova: outro auditor decide, e o prazo do controle conta do encerramento da revisão. *(v0.10.0)* |
+| 📜 **Declaração de Aplicabilidade e análise de gap** | Por norma, cada requisito recebe a decisão (aplicável ou excluído) com justificativa obrigatória. A situação (implementado, parcial, não implementado) sai dos controles mapeados, com o motivo de cada lacuna. A versão aprovada fica congelada com hash SHA-256, quem mexeu na declaração desde a última versão não a aprova, e sai em PDF ou Excel. *(v0.11.0)* |
 | 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
@@ -78,6 +79,11 @@ O último teste, os achados abertos, os riscos que o controle mitiga, o históri
 Métricas do GovernorWeb mapeadas no controle, com limiar e a última leitura (valor, data do dado e hash do snapshot). Fora do limiar, o achado abre sozinho; com o último teste "passou" e a métrica dizendo o contrário, o controle mostra a divergência.
 
 <img src="docs/screenshots/controle-indicadores.png" alt="Controle de MFA com três métricas do GovernorWeb fora do limiar, achados de métrica abertos e aviso de divergência com o último teste aprovado" width="100%">
+
+### Declaração de Aplicabilidade (SoA) e análise de gap
+A SoA da ISO 27001:2022 da Empresa Demo: cada requisito com a decisão e a justificativa, a situação calculada pelos controles mapeados e o motivo de cada lacuna (sem controle, sem evidência aprovada, revisão vencida, teste reprovado, achado grave aberto). No topo, a versão 1 aprovada, com o hash, e o aviso de uma decisão alterada depois dela. Exportação em PDF e em CSV para o Excel, do rascunho ou de uma versão aprovada.
+
+<img src="docs/screenshots/declaracao-aplicabilidade.png" alt="Declaração de Aplicabilidade da ISO 27001:2022 com resumo, versão aprovada, decisões com justificativa, situação por requisito e lacunas dos controles" width="100%">
 
 ### Revisão de acesso do GovernorWeb como evidência
 No controle de revisão de acessos privilegiados, as métricas de revisão sugeridas pelas normas (ISO A.5.18 e PCI DSS 7.2.4) e as revisões encerradas no GovernorWeb aguardando a análise do auditor, com o resumo e o hash.
@@ -502,10 +508,10 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **A IA só recomenda:** o parecer entra na fila de revisão e quem decide continua sendo o auditor. Cada parecer guarda o modelo usado.
 - [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
 
-### 🧭 Fase 5 — GRC completo (registro de riscos entregue na v0.6.0)
+### 🧭 Fase 5 — GRC completo (registro de riscos na v0.6.0 e Declaração de Aplicabilidade na v0.11.0)
 - [x] **Registro de riscos (o "R" do GRC)** (v0.6.0): ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
 - [ ] **Gestão de políticas:** versões, aprovação, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
-- [ ] **Declaração de Aplicabilidade (SoA) e análise de gap** por norma, com exportação em PDF e Excel.
+- [x] **Declaração de Aplicabilidade (SoA) e análise de gap** (v0.11.0) por norma: decisão com justificativa por requisito, situação pelos controles mapeados, versões aprovadas imutáveis com hash e exportação em PDF e Excel (CSV).
 - [ ] **Área do auditor externo:** acesso temporário restrito a uma auditoria, com pedidos de evidência e amostragem.
 - [ ] **Riscos de fornecedores (TPRM):** portal com questionário para o fornecedor, evidências e reavaliação periódica.
 - [ ] **Inventário de ativos, BIA e registro de incidentes** ligados a riscos e controles.

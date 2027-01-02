@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         });
 
         if (!requisitoExistente) {
-          await tx.requisito.create({
+          const criado = await tx.requisito.create({
             data: {
               codigo: codigoRequisito,
               descricao: descricao,
@@ -85,12 +85,15 @@ export async function POST(req: NextRequest) {
             },
           });
           registrosCriados++;
-        } else {
-          // Sobreposição forçada de segurança em caso de registros vazios preexistentes
+          // Histórico da Declaração de Aplicabilidade: quem importou mexeu na estrutura da norma.
+          await tx.historicoSoa.create({ data: { normaId, requisitoId: criado.id, codigo: codigoRequisito, tipo: "REQUISITO_IMPORTADO", usuarioId: sessao.usuario.id } });
+        } else if (requisitoExistente.descricao !== descricao) {
+          // Texto novo: o banco apaga a decisão da SoA (trigger) e o histórico registra quem importou.
           await tx.requisito.update({
             where: { id: requisitoExistente.id },
             data: { descricao: descricao },
           });
+          await tx.historicoSoa.create({ data: { normaId, requisitoId: requisitoExistente.id, codigo: codigoRequisito, tipo: "REQUISITO_IMPORTADO", usuarioId: sessao.usuario.id } });
         }
       }
 
