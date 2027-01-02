@@ -31,7 +31,7 @@ export async function PUT(req: NextRequest, { params }: Contexto) {
     const decisao = await prisma.$transaction(async (tx) => {
       // Trava a norma: a decisão e uma aprovação simultânea não se cruzam.
       if (!(await travarNorma(tx, normaId.data))) return null;
-      const requisito = await tx.requisito.findFirst({ where: { id: requisitoId.data, normaId: normaId.data }, select: { id: true, codigo: true, norma: { select: { nome: true } } } });
+      const requisito = await tx.requisito.findFirst({ where: { id: requisitoId.data, normaId: normaId.data, revogadoEm: null }, select: { id: true, codigo: true, norma: { select: { nome: true } } } });
       if (!requisito) return null;
       const agora = await agoraDoBanco(tx);
       const d = await tx.aplicabilidadeRequisito.upsert({

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao, ADMIN, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { idSchema, requisitoCriarSchema, primeiraMensagem } from "@/lib/validacao";
 import { obterIp } from "@/lib/ip";
+import { ehTravaBiblioteca, normaDaBiblioteca, respostaTravaBiblioteca } from "@/lib/biblioteca/guarda";
 
 export async function GET(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
   if (!validacao.success) return erroValidacao(primeiraMensagem(validacao.error));
 
   try {
+    if (await normaDaBiblioteca(prisma, validacao.data.normaId)) return respostaTravaBiblioteca();
     const requisito = await prisma.requisito.create({
       data: validacao.data,
       include: { norma: { select: { id: true, nome: true } } },
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
     const codigo = (erro as { code?: string })?.code;
     if (codigo === "P2002") return NextResponse.json({ success: false, message: "Já existe um Requisito com esse código nesta Norma." }, { status: 409 });
     if (codigo === "P2003") return NextResponse.json({ success: false, message: "A Norma informada não foi encontrada." }, { status: 404 });
+    if (ehTravaBiblioteca(erro)) return respostaTravaBiblioteca();
     return erroInterno("POST /api/requisitos", erro, "Erro ao criar requisito.");
   }
 }

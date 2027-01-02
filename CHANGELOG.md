@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 — Biblioteca de frameworks (janeiro de 2027)
+
+- **Biblioteca** (em *Frameworks* → *Biblioteca de frameworks*, ADMIN e AUDITOR):
+  - **Conteúdo:** Resolução CMN nº 4.893/2021, compilada com as Resoluções CMN nº 5.117/2024 e 5.274/2025, e Resolução BCB nº 85/2021, compilada com as Resoluções BCB nº 368/2024, 538/2025 e 552/2026 (que incluiu as prestadoras de serviços de ativos virtuais). São 145 requisitos em cada uma, em seis temas (política e governança, controles de segurança, Pix/STR/RSFN, incidentes e continuidade, nuvem e terceiros, relatórios e registros), com os dispositivos incluídos ou alterados em dezembro de 2025 marcados.
+  - **Texto:** cada requisito traz o dispositivo (ex.: "Art. 3º, § 9º, III") e um resumo fiel, com o link para o texto oficial no site do Banco Central. Ficam de fora os dispositivos sem obrigação para a instituição (definições, transição, vigência). Só atos oficiais entram no catálogo (sem direito autoral, Lei nº 9.610/1998, art. 8º, IV); ISO/IEC 27001 e PCI DSS continuam pela importação de planilha.
+  - **Adicionar:** nada entra no ambiente sem que um ADMIN adicione. A norma é criada com origem, versão e hash do conteúdo, e cada requisito com uma chave estável. Norma cadastrada à mão com o mesmo nome bloqueia a adição, com aviso.
+  - **Atualizar:** quando o catálogo traz redação nova, a tela mostra o que muda antes de aplicar. Requisito com texto alterado perde a decisão da SoA; requisito que saiu fica revogado (some da SoA e não recebe decisão, mas mantém os mapeamentos de controles); requisito que voltou é restaurado. Tudo numa transação, com a norma travada, histórico da SoA e log.
+- **Texto travado:** requisito de norma da biblioteca não é criado, editado, movido nem excluído à mão, e a planilha não carrega nessa norma (409 na aplicação e SQLSTATE GR005 no banco, que só libera a rotina da biblioteca, dentro da própria transação). O nome da norma também não muda. A decisão de aplicabilidade e o mapeamento de controles continuam livres.
+- **Telas:** selo "Biblioteca" com a versão em *Frameworks*, requisitos revogados marcados em *Requisitos* e sem edição para os da biblioteca.
+- **Testes:** 12 testes de integração (permissões, adição, conflito de nome, travas na aplicação e no banco, atualização com alteração, revogação, código reaproveitado e restauração) e 13 testes unitários do catálogo e da comparação.
+
 ## 0.15.0 — Trust Center (janeiro de 2027)
 
 - **Página pública** (`/trust`, sem login):

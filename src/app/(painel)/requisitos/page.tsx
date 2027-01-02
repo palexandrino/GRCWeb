@@ -9,6 +9,7 @@ import { CampoBusca, Paginacao, usePaginacao } from "@/components/Paginacao";
 type Norma = {
   id: string;
   nome: string;
+  origemBiblioteca?: string | null;
 };
 
 type Requisito = {
@@ -17,6 +18,8 @@ type Requisito = {
   descricao: string;
   normaId: string;
   norma: { id: string; nome: string };
+  chaveBiblioteca?: string | null;
+  revogadoEm?: string | null;
   _count?: { controles: number };
 };
 
@@ -220,7 +223,7 @@ export default function RequisitosPage() {
                     <option value="" disabled>
                       {carregandoNormas ? "Carregando normas..." : "Selecione uma Norma"}
                     </option>
-                    {normas.map((norma) => (
+                    {normas.filter((n) => !n.origemBiblioteca).map((norma) => (
                       <option key={norma.id} value={norma.id}>{norma.nome}</option>
                     ))}
                   </select>
@@ -357,6 +360,11 @@ export default function RequisitosPage() {
                       <span className="font-mono text-violet-300 bg-violet-950/40 border border-violet-800/40 px-2 py-0.5 rounded text-xs">
                         {req.codigo}
                       </span>
+                      {req.revogadoEm && (
+                        <span className="mt-1.5 block w-fit text-[10px] uppercase tracking-wider text-amber-300 bg-amber-950/50 border border-amber-900/50 px-1.5 py-0.5 rounded" title="Saiu da redação atual da norma: fora da Declaração de Aplicabilidade">
+                          Revogado
+                        </span>
+                      )}
                     </td>
 
                     {/* ✅ CORREÇÃO: removido line-clamp-2 — descrição completa */}
@@ -382,7 +390,12 @@ export default function RequisitosPage() {
                     </td>
 
                     {/* Ações (somente Admin) */}
-                    {eAdmin && (
+                    {eAdmin && req.chaveBiblioteca && (
+                      <td className="px-6 py-4 align-top text-right">
+                        <span className="text-[11px] text-slate-500" title="Texto travado: muda pela atualização na Biblioteca">🔒 Biblioteca</span>
+                      </td>
+                    )}
+                    {eAdmin && !req.chaveBiblioteca && (
                       <td className="px-6 py-4 align-top">
                         <div className="flex items-center justify-end gap-2">
                           <button

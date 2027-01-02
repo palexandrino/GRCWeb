@@ -14,6 +14,8 @@ type Norma = {
   nome: string;
   descricao: string | null;
   criadoEm: string;
+  origemBiblioteca: string | null;
+  versaoBiblioteca: string | null;
   _count?: { requisitos: number };
 };
 
@@ -151,6 +153,17 @@ export default function NormasPage() {
         </div>
       )}
 
+      {/* ── BIBLIOTECA ── */}
+      {(session?.user?.role === "ADMIN" || session?.user?.role === "AUDITOR") && (
+        <Link href="/biblioteca" className="flex items-center justify-between gap-4 rounded-xl border border-indigo-900/50 bg-indigo-950/20 px-5 py-4 hover:border-indigo-700 transition-colors">
+          <div>
+            <p className="text-sm font-semibold text-indigo-200">📦 Biblioteca de frameworks</p>
+            <p className="text-xs text-slate-400 mt-0.5">Resoluções CMN nº 4.893/2021 e BCB nº 85/2021 prontas, com os requisitos já cadastrados. Adicione as que se aplicam à sua instituição.</p>
+          </div>
+          <span className="text-xs text-indigo-300 shrink-0">Abrir →</span>
+        </Link>
+      )}
+
       {/* ── FORMULÁRIO (EXCLUSIVO PARA ADMIN) ── */}
       {eAdmin && (
         <section>
@@ -241,6 +254,11 @@ export default function NormasPage() {
                   <tr key={norma.id} className="hover:bg-slate-800/30 transition-colors group">
                     <td className="px-6 py-4">
                       <span className="font-medium text-white">{norma.nome}</span>
+                      {norma.origemBiblioteca && (
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-indigo-300 bg-indigo-950/60 border border-indigo-900/50 px-1.5 py-0.5 rounded" title="Adicionada pela biblioteca: o texto dos requisitos é travado">
+                          Biblioteca · {norma.versaoBiblioteca?.split("-").reverse().join("/")}
+                        </span>
+                      )}
                       <Link href={`/normas/${norma.id}/soa`} className="mt-0.5 block text-xs text-indigo-300 hover:text-indigo-200">Declaração de Aplicabilidade →</Link>
                     </td>
                     <td className="px-6 py-4 hidden md:table-cell">
@@ -252,7 +270,7 @@ export default function NormasPage() {
                     {eAdmin && (
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => handleIniciarEdicao(norma)} className="text-xs text-slate-400 hover:text-indigo-400 px-2 py-1 rounded-md transition-colors">Editar</button>
+                          {!norma.origemBiblioteca && <button onClick={() => handleIniciarEdicao(norma)} className="text-xs text-slate-400 hover:text-indigo-400 px-2 py-1 rounded-md transition-colors">Editar</button>}
                           <button onClick={() => handleExcluir(norma)} disabled={excluindoId === norma.id} className="text-xs text-slate-400 hover:text-red-400 px-2 py-1 rounded-md transition-colors">
                             {excluindoId === norma.id ? "Excluindo..." : "Excluir"}
                           </button>
