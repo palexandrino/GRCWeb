@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao, ADMIN, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { idSchema, normaAtualizarSchema, primeiraMensagem } from "@/lib/validacao";
 import { obterIp } from "@/lib/ip";
+import { ehTravaBiblioteca } from "@/lib/biblioteca/guarda";
 
 type Contexto = { params: Promise<{ id: string }> };
 
@@ -36,6 +37,13 @@ export async function PUT(req: NextRequest, { params }: Contexto) {
   const { nome, descricao } = validacao.data;
 
   try {
+    // O nome de uma norma da biblioteca é o da resolução: não muda (o banco também recusa, GR005).
+    if (nome !== undefined) {
+      const atual = await prisma.norma.findUnique({ where: { id: id.data }, select: { nome: true, origemBiblioteca: true } });
+      if (atual?.origemBiblioteca && atual.nome !== nome) {
+        return NextResponse.json({ success: false, message: "O nome de uma norma da biblioteca não pode ser alterado." }, { status: 409 });
+      }
+    }
     const norma = await prisma.norma.update({
       where: { id: id.data },
       data: {
@@ -51,6 +59,7 @@ export async function PUT(req: NextRequest, { params }: Contexto) {
     const codigo = (erro as { code?: string })?.code;
     if (codigo === "P2025") return naoEncontrada();
     if (codigo === "P2002") return NextResponse.json({ success: false, message: "Já existe uma Norma com esse nome." }, { status: 409 });
+    if (ehTravaBiblioteca(erro)) return NextResponse.json({ success: false, message: "O nome de uma norma da biblioteca não pode ser alterado." }, { status: 409 });
     return erroInterno("PUT /api/normas/:id", erro, "Erro ao atualizar norma.");
   }
 }

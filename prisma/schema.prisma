@@ -23,6 +23,12 @@ model Norma {
   auditorias AuditoriaNorma[] // Escopo de auditorias externas (v0.14.0)
   trust      NormaTrust? // Resumo de conformidade publicado no Trust Center (v0.15.0)
 
+  // Biblioteca de frameworks (v0.16.0): norma adicionada do catálogo embutido. O texto dos requisitos
+  // e o nome ficam travados pelo banco (GR005); só a rota da biblioteca muda, com a versão e o hash.
+  origemBiblioteca String? @unique // ex.: "cmn-4893"
+  versaoBiblioteca String? // data da redação compilada, AAAA-MM-DD
+  hashBiblioteca   String? // SHA-256 do conteúdo aplicado (src/lib/biblioteca/catalogo.ts)
+
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 }
@@ -45,10 +51,17 @@ model Requisito {
   controles ControleRequisito[]
   aplicabilidade AplicabilidadeRequisito? // Decisão da Declaração de Aplicabilidade (v0.11.0)
 
+  // Biblioteca (v0.16.0): chave estável do requisito no catálogo, tema e revogação. Requisito que sai
+  // do catálogo não é apagado (perderia mapeamentos e histórico): fica revogado e some da SoA.
+  chaveBiblioteca String?
+  temaBiblioteca  String?
+  revogadoEm      DateTime?
+
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
   @@unique([normaId, codigo]) // Um código é único dentro de uma Norma
+  @@unique([normaId, chaveBiblioteca])
 }
 
 // ============================================================

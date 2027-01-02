@@ -12,6 +12,7 @@ import { DialogoProvider } from "@/components/Dialogo";
 const TITULOS_ROTAS: Record<string, string> = {
   "/": "Dashboard · GRCWeb",
   "/normas": "Frameworks Normativos · GRCWeb",
+  "/biblioteca": "Biblioteca de frameworks · GRCWeb",
   "/requisitos": "Requisitos de Compliance · GRCWeb",
   "/controles": "Controles de Segurança · GRCWeb",
   "/evidencias": "Repositório de Evidências · GRCWeb",

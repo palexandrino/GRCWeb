@@ -53,6 +53,7 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 🚨 **Registro de incidentes** | Qualquer pessoa registra; a equipe trata com linha do tempo só de acréscimos, status que só avança, causa raiz e lições aprendidas. Com dado pessoal afetado, mostra os prazos de comunicação à ANPD e aos titulares em dias úteis (Resolução CD/ANPD 15/2024). Quem registrou não encerra, e o registro não se apaga. *(v0.13.0)* |
 | 🔍 **Área do auditor externo** | O auditor da certificadora entra com conta própria, MFA obrigatório e acesso só ao escopo da auditoria e ao período auditado, dentro de uma janela que vence sozinha. Ele abre pedidos de evidência, a equipe responde com anexos (SHA-256) ou evidências aprovadas, e ele aceita ou devolve. A amostragem é sorteada pelo banco a partir de uma semente registrada, e qualquer pessoa refaz e confere. Cada visualização e download fica na trilha. *(v0.14.0)* |
 | 🛡️ **Trust Center** | Página pública de confiança com certificações válidas, percentual de implementação por norma (calculado da SoA), subprocessadores e documentos públicos. Relatórios, AOC e questionários ficam sob NDA: o interessado aceita o termo (versão e hash gravados), a equipe aprova e ele recebe um link com prazo e limite de downloads, que pode ser revogado. *(v0.15.0)* |
+| 📦 **Biblioteca de frameworks** | Resolução CMN nº 4.893/2021 (com a CMN nº 5.274/2025) e Resolução BCB nº 85/2021 (com as BCB nº 368/2024, 538/2025 e 552/2026) prontas, com 145 requisitos cada, por tema. Nada entra sozinho: o ADMIN adiciona a que se aplica. O texto dos requisitos fica travado no banco, e a redação nova chega com a diferença na tela: texto alterado perde a decisão da SoA, requisito que saiu fica revogado com os mapeamentos. *(v0.16.0)* |
 | 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
@@ -110,6 +111,14 @@ O portal do auditor da certificadora mostra só a auditoria dele: os controles d
 </p>
 
 <img src="docs/screenshots/auditoria-gestao.png" alt="Auditoria externa vista pela equipe interna com escopo, janela, auditor com acesso, pedidos aceito, devolvido, atrasado e respondido, amostra e encerramento" width="100%">
+
+### Biblioteca de frameworks
+As duas resoluções de segurança cibernética do setor financeiro e de pagamentos, com a redação compilada até dezembro de 2025 (BCB 85 até março de 2026), a aplicabilidade de cada uma e o link para o texto oficial. À direita, os requisitos por tema, com a marcação do que foi incluído ou alterado em 2025. O ADMIN adiciona a que se aplica à instituição; a partir daí a norma aparece em Frameworks com o selo da biblioteca e segue para a Declaração de Aplicabilidade.
+
+<p>
+<img src="docs/screenshots/biblioteca.png" alt="Biblioteca de frameworks com a Resolução CMN 4.893 adicionada e em dia e a Resolução BCB 85 disponível, com órgão, redação, número de requisitos, normas que alteraram e aplicabilidade" width="49%">
+<img src="docs/screenshots/biblioteca-requisitos.png" alt="Requisitos da Resolução BCB 85 na biblioteca, com o dispositivo, o tema e a marcação de incluído pela Resolução BCB 538/2025" width="49%">
+</p>
 
 ### Trust Center
 A página pública mostra as certificações válidas, o percentual de implementação por norma (vindo da SoA), os subprocessadores e os documentos públicos. Para os documentos sob NDA, o interessado preenche o pedido e aceita o termo. Abaixo, a fila de pedidos da equipe (aprovar, recusar com motivo, revogar o link) e a página que o cliente abre pelo link, com prazo e downloads restantes.
@@ -363,6 +372,8 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | Aceitar e revogar aceite de risco registrado por outra pessoa | | | ✓ |
 | Excluir risco ou achado registrado manualmente | | | ✓ |
 | Criar, editar e excluir normas, requisitos e controles | | | ✓ |
+| Consultar a biblioteca de frameworks | | ✓ | ✓ |
+| Adicionar e atualizar frameworks da biblioteca | | | ✓ |
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
 | Criar auditoria externa, responder pedidos, revogar auditor e encerrar | | ✓ | ✓ |
 | Dar acesso de auditor externo | | | ✓ |
@@ -569,8 +580,8 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [x] **Inventário de ativos, BIA e registro de incidentes** (v0.13.0) ligados a riscos e controles, com os prazos de comunicação da LGPD.
 - [x] **Trust Center** (v0.15.0): página pública com certificações, conformidade por norma e subprocessadores, e documentos sensíveis liberados sob aceite de NDA por link com prazo, limite de downloads e revogação.
 
-### 🇧🇷 Fase 6 — Regulação brasileira
-- [ ] **Frameworks prontos** para o setor financeiro e de pagamentos: Resolução CMN 4.893 (com as alterações da CMN 5.274/2025) e Resolução BCB 85 (com as da BCB 538/2025).
+### 🇧🇷 Fase 6 — Regulação brasileira (biblioteca de frameworks na v0.16.0)
+- [x] **Frameworks prontos** para o setor financeiro e de pagamentos (v0.16.0): Resolução CMN 4.893 (com as alterações da CMN 5.274/2025) e Resolução BCB 85 (com as da BCB 368/2024, 538/2025 e 552/2026), na biblioteca, adicionadas pelo ADMIN, com texto travado e atualização por diferença.
 - [ ] **Módulo LGPD:** registro das operações de tratamento (ROPA), relatório de impacto (RIPD), pedidos de titulares com prazo e registro de incidentes com o prazo de comunicação à ANPD.
 - [ ] **Biblioteca de frameworks públicos** pré-carregada (NIST CSF 2.0, CIS Controls) com os mapeamentos oficiais entre eles.
 

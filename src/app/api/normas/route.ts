@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   try {
     const normas = await prisma.norma.findMany({
       orderBy: { criadoEm: "desc" },
-      include: { _count: { select: { requisitos: true } } },
+      include: { _count: { select: { requisitos: { where: { revogadoEm: null } } } } },
     });
     return NextResponse.json({ success: true, data: normas, total: normas.length });
   } catch (erro) {

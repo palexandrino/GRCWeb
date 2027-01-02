@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao, ADMIN, lerJson } from "@/lib/sessao";
 import { obterIp } from "@/lib/ip";
 import { z } from "zod";
+import { ehTravaBiblioteca, MENSAGEM_TRAVA_BIBLIOTECA } from "@/lib/biblioteca/guarda";
 
 // Validação de cada linha da planilha: campos obrigatórios e tamanhos máximos
 const linhaImportacaoSchema = z.object({
@@ -37,6 +38,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { linhas } = resultadoValidacao.data;
+
+    // Normas da biblioteca não recebem carga por planilha (o texto vem do catálogo).
+    const nomes = [...new Set(linhas.map((l) => l.codigoNorma))];
+    const travadas = await prisma.norma.findMany({ where: { nome: { in: nomes }, origemBiblioteca: { not: null } }, select: { nome: true } });
+    if (travadas.length > 0) {
+      return NextResponse.json({ success: false, message: `${MENSAGEM_TRAVA_BIBLIOTECA} Normas na planilha: ${travadas.map((n) => n.nome).join(", ")}.` }, { status: 409 });
+    }
     let registrosCriados = 0;
 
     // 3. Execução Atômica via Transaction (Se uma linha falhar, o banco inteiro retrocede)
@@ -118,6 +126,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error: unknown) {
+    if (ehTravaBiblioteca(error)) return NextResponse.json({ success: false, message: MENSAGEM_TRAVA_BIBLIOTECA }, { status: 409 });
     console.error("[POST /api/importar]", error instanceof Error ? error.message : error);
     return NextResponse.json(
       { success: false, message: "Falha técnica interna no processamento e persistência da carga de dados." },

@@ -30,6 +30,8 @@ export async function carregarSoa(normaId: string, agora = new Date(), db: Clien
       id: true,
       nome: true,
       requisitos: {
+        // Requisito revogado pela biblioteca sai da declaração (continua visível na lista de requisitos).
+        where: { revogadoEm: null },
         select: {
           id: true,
           codigo: true,
