@@ -85,6 +85,7 @@ export async function DELETE(req: NextRequest, { params }: Contexto) {
     return NextResponse.json({ success: true, message: "Risco excluído." });
   } catch (erro: unknown) {
     if ((erro as { code?: string })?.code === "P2025") return naoEncontrado();
+    if ((erro as { code?: string })?.code === "P2003") return NextResponse.json({ success: false, message: "Risco ligado a incidente não se exclui: o registro de incidentes é guardado por cinco anos. Encerre o risco." }, { status: 409 });
     return erroInterno("DELETE /api/riscos/:id", erro, "Erro ao excluir risco.");
   }
 }

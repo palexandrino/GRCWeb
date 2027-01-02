@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.13.0 — Riscos de fornecedores, inventário de ativos com BIA e registro de incidentes (janeiro de 2027)
+
+- **Riscos de fornecedores (TPRM)** (em *Fornecedores*, só ADMIN e AUDITOR):
+  - **Cadastro:** o fornecedor tem criticidade e um perfil (acessa os nossos sistemas, trata dados pessoais, dados sensíveis, dados de cartão), além de serviço, responsável, contato e os riscos e controles ligados. Aceita o CNPJ numérico e o alfanumérico (em vigor desde julho de 2026), com os dígitos conferidos (ASCII − 48, módulo 11).
+  - **Questionário versionado (tprm-v1):** as perguntas vêm do perfil (ISO 27001:2022 A.5.19–A.5.23, LGPD arts. 37, 39 e 46, PCI DSS 4.0.1 12.8). Há peso por pergunta, perguntas críticas, observação obrigatória em Parcial, Não e Não se aplica, e pergunta crítica não aceita Não se aplica. A pontuação vai de 0 a 100 e sugere o resultado; "Não" em pergunta crítica torna o fornecedor não apto.
+  - **Evidências do fornecedor:** relatório SOC 2, certificado ISO 27001, AOC PCI DSS e contrato seguem as regras dos arquivos de evidência (tipo e assinatura conferidos, fora de public/), com SHA-256 conferido no download e acesso restrito ao fornecedor dono do arquivo.
+  - **Fluxo:** a avaliação vai de rascunho para em análise e daí para concluída, e pode ser devolvida, com o motivo registrado nela. No envio, o conteúdo congela com hash: o fornecedor como estava, as perguntas, as respostas (inclusive as fora do perfil atual), os anexos e a pontuação.
+  - **Conclusão:** quem preencheu, anexou, enviou ou mudou o perfil do fornecedor não conclui; a aplicação e o banco conferem, e a autoconclusão só vale por configuração, marcada e registrada. O resultado nunca é melhor que o calculado pelas respostas. A próxima avaliação segue a criticidade (crítica 180 dias, alta 365, média 730, baixa 1095), com no máximo 180 dias se houver ressalvas e 90 se o fornecedor for não apto.
+  - **Imutabilidade:** a avaliação concluída não se altera, a enviada uma vez não se apaga e o fornecedor avaliado não se exclui. O painel avisa dos fornecedores sem avaliação em dia.
+- **Inventário de ativos com BIA** (em *Ativos*): o ativo tem dono, classificação, dados pessoais e fornecedor que o hospeda, além dos riscos e controles ligados. A BIA (RTO, RPO e impactos financeiro, operacional, legal e reputacional de 1 a 5) é tudo ou nada, guarda quem revisou e vence em um ano. A criticidade é calculada: o maior impacto manda, e RTO de até 4 horas eleva o ativo a pelo menos alta. Todos leem o inventário; o fornecedor e os incidentes ligados só aparecem para ADMIN e AUDITOR.
+- **Registro de incidentes** (em *Incidentes*):
+  - **Registro:** qualquer pessoa registra o que aconteceu e quando percebeu, com limite por pessoa. O relato original não muda; a análise da equipe fica à parte. Quem registrou acompanha só o andamento dos próprios incidentes, sem o código sequencial nem a análise interna.
+  - **Tratamento:** o status só avança (aberto, contido, resolvido, encerrado). O incidente guarda datas, vínculos com os ativos afetados, os riscos materializados e os controles que falharam, além da causa raiz e das lições aprendidas. A linha do tempo só recebe acréscimos e registra cada mudança.
+  - **LGPD (Resolução CD/ANPD 15/2024):** o incidente registra desde quando se sabe do dado pessoal afetado; esse início não muda depois e, por padrão, é a detecção. O prazo para comunicar a ANPD e os titulares é de 3 dias úteis, e o do complemento, de 20, em dobro para agente de pequeno porte. O prazo é calculado sem descontar feriados, então nunca sai mais longo que o legal. Comunicações registradas não se desfazem. A suspeita de dado pessoal indicada por quem registrou precisa ser confirmada ou descartada com justificativa.
+  - **Encerramento:** só incidente resolvido se encerra, e só por quem não o registrou, com causa raiz, lições aprendidas e, se houve dado pessoal, a avaliação do risco relevante e as comunicações feitas. O encerrado fica imutável. O incidente não se apaga (o registro é guardado por no mínimo cinco anos), e ativo, risco ou controle ligados a incidente não se excluem. O painel avisa dos prazos da LGPD em aberto.
+- **Painel:** atalhos para Ativos, Incidentes e Fornecedores (este só para ADMIN e AUDITOR), e avisos de prazo da LGPD e de reavaliação vencida.
+- **Correções fora do bloco:** o reset global passou a apagar só os arquivos das evidências (os anexos das avaliações ficam) e responde 409 quando há registros que precisam ficar. O componente de indicadores do GovernorWeb usava `window.confirm` e passou ao diálogo do sistema.
+- **Trilha de auditoria:** há registro de cada passo (`FORNECEDOR_*`, `ATIVO_*`, `INCIDENTE_*`, com `AUTOAPROVACAO_AVALIACAO_FORNECEDOR` e `AUTOAPROVACAO_INCIDENTE`), sem texto livre nem dado pessoal. Os valores de cada mudança do incidente ficam na linha do tempo dele. Modelo de ameaças: T28, T29 e T30.
+- **Revisão de segurança independente antes da publicação**, com os achados corrigidos e cobertos por teste:
+  - **Alta:** quem não preencheu podia tirar do perfil do fornecedor a condição de uma pergunta crítica respondida "Não" (por exemplo, "trata dados de cartão"), enviar e concluir como apto. Agora, com a avaliação aberta, quem muda o perfil vira autor, e em análise o perfil não muda. Quem envia também vira autor, e o banco confere. O conteúdo congelado guarda as respostas fora do perfil e amarra o fornecedor e o número da avaliação.
+  - **Médios:**
+    - o reset global apagava os anexos das avaliações concluídas;
+    - o prazo da LGPD de incidente registrado pela gestão começava no registro, sem poder ser corrigido;
+    - a suspeita de dado pessoal relatada se perdia e o incidente encerrava sem decisão;
+    - o relato original podia ser reescrito, e quem registrou via a análise interna;
+    - qualquer pessoa podia inundar o registro, que não se apaga.
+  - **Baixos:**
+    - excluir risco ou controle ligado a incidente dava 500;
+    - o código sequencial revelava ao relator o volume de incidentes do ano;
+    - os triggers aceitavam encerrar direto de aberto, marca de autoaprovação indevida, mais de um registro de encerramento e troca de quem enviou na avaliação em análise;
+    - o descarte de avaliação devolvida reaproveitava o número;
+    - o log guardava texto livre e dados de contato.
+  - Os testes pegaram também duas colisões de nome nos triggers, que teriam quebrado a exclusão de usuário e o registro na linha do tempo.
+
 ## 0.12.0 — Gestão de políticas (janeiro de 2027)
 
 - **Políticas com versões** (em *Políticas*): cada política tem código, título, descrição, periodicidade de revisão (30 a 1095 dias, padrão 365) e os controles que ela fundamenta. ADMIN e AUDITOR criam a política, que nasce como rascunho da versão 1, e abrem o rascunho da próxima versão a partir do texto vigente.

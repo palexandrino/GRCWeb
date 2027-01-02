@@ -48,6 +48,9 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 🪪 **Revisões de acesso como evidência** | Cada nova revisão de acesso encerrada no GovernorWeb entra como evidência *Em análise* nos controles que medem a revisão de acesso, com um resumo (contas revisadas, decisões, revogações aplicadas) e o hash conferido. Sai em nome de quem cadastrou o token, que por isso não a aprova: outro auditor decide, e o prazo do controle conta do encerramento da revisão. *(v0.10.0)* |
 | 📜 **Declaração de Aplicabilidade e análise de gap** | Por norma, cada requisito recebe a decisão (aplicável ou excluído) com justificativa obrigatória. A situação (implementado, parcial, não implementado) sai dos controles mapeados, com o motivo de cada lacuna. A versão aprovada fica congelada com hash SHA-256, quem mexeu na declaração desde a última versão não a aprova, e sai em PDF ou Excel. *(v0.11.0)* |
 | 🖋️ **Gestão de políticas com "li e concordo"** | Cada política tem versões: o rascunho é editado, um ADMIN que não o escreveu aprova e publica, e a versão anterior fica como substituída. Texto, título e periodicidade aprovados ficam imutáveis, com hash SHA-256, e cada pessoa registra a ciência da versão que leu. O painel mostra a adesão, as pendências e a revisão vencida, e a lista de quem leu sai em Excel. *(v0.12.0)* |
+| 🤝 **Riscos de fornecedores (TPRM)** | Fornecedor com criticidade e perfil (acesso a sistemas, dados pessoais, sensíveis, cartão), que decide as perguntas do questionário (ISO 27001 A.5.19–A.5.23, LGPD, PCI DSS 12.8). A avaliação enviada congela respostas e evidências com hash, quem preencheu não conclui, o resultado nunca é melhor que o calculado e a reavaliação segue a criticidade. Aceita o CNPJ alfanumérico. *(v0.13.0)* |
+| 🗄️ **Inventário de ativos com BIA** | Dono, classificação, dados pessoais e a análise de impacto no negócio (RTO, RPO e impactos financeiro, operacional, legal e reputacional), que define a criticidade do ativo e vence em um ano. Ligado a riscos, controles e ao fornecedor que o hospeda. *(v0.13.0)* |
+| 🚨 **Registro de incidentes** | Qualquer pessoa registra; a equipe trata com linha do tempo só de acréscimos, status que só avança, causa raiz e lições aprendidas. Com dado pessoal afetado, mostra os prazos de comunicação à ANPD e aos titulares em dias úteis (Resolução CD/ANPD 15/2024). Quem registrou não encerra, e o registro não se apaga. *(v0.13.0)* |
 | 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
@@ -85,6 +88,16 @@ Métricas do GovernorWeb mapeadas no controle, com limiar e a última leitura (v
 A SoA da ISO 27001:2022 da Empresa Demo: cada requisito com a decisão e a justificativa, a situação calculada pelos controles mapeados e o motivo de cada lacuna (sem controle, sem evidência aprovada, revisão vencida, teste reprovado, achado grave aberto). No topo, a versão 1 aprovada, com o hash, e o aviso de uma decisão alterada depois dela. Exportação em PDF e em CSV para o Excel, do rascunho ou de uma versão aprovada.
 
 <img src="docs/screenshots/declaracao-aplicabilidade.png" alt="Declaração de Aplicabilidade da ISO 27001:2022 com resumo, versão aprovada, decisões com justificativa, situação por requisito e lacunas dos controles" width="100%">
+
+### Riscos de fornecedores, ativos e incidentes
+À esquerda, a avaliação de um fornecedor de RH em análise: as perguntas do perfil dele, as respostas congeladas com o hash e a conclusão, que só quem não preencheu pode dar. À direita, um vazamento de dados em tratamento, com os prazos de comunicação à ANPD e aos titulares correndo enquanto o risco relevante é avaliado, os vínculos e a linha do tempo.
+
+<p>
+<img src="docs/screenshots/fornecedor-avaliacao.png" alt="Avaliação de fornecedor em análise com as perguntas do perfil, respostas congeladas, pontuação, hash conferido e o formulário de conclusão" width="49%">
+<img src="docs/screenshots/incidente-lgpd.png" alt="Incidente de vazamento de dados com prazos de comunicação à ANPD e aos titulares, tratamento, vínculos e linha do tempo" width="49%">
+</p>
+
+<img src="docs/screenshots/ativos.png" alt="Inventário de ativos com classificação, criticidade pela BIA, RTO e RPO, e aviso de ativos sem BIA ou com BIA vencida" width="100%">
 
 ### Gestão de políticas
 À esquerda, a visão de um colaborador: as políticas que aguardam a leitura dele, a adesão de cada uma e a revisão vencida da política de controle de acesso (a política ainda em rascunho não aparece para ele). À direita, a mesma política vista pelo ADMIN: a versão vigente com o hash, o botão "Li e concordo", o rascunho da versão 2 com o resumo das mudanças, o título e a periodicidade que serão aprovados junto e quem o escreveu (que não pode aprová-lo), e as versões publicadas com as ciências de cada uma.
@@ -517,13 +530,13 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **A IA só recomenda:** o parecer entra na fila de revisão e quem decide continua sendo o auditor. Cada parecer guarda o modelo usado.
 - [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
 
-### 🧭 Fase 5 — GRC completo (registro de riscos na v0.6.0, Declaração de Aplicabilidade na v0.11.0 e gestão de políticas na v0.12.0)
+### 🧭 Fase 5 — GRC completo (registro de riscos na v0.6.0, Declaração de Aplicabilidade na v0.11.0, gestão de políticas na v0.12.0 e fornecedores, ativos e incidentes na v0.13.0)
 - [x] **Registro de riscos (o "R" do GRC)** (v0.6.0): ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
 - [x] **Gestão de políticas** (v0.12.0): versões, aprovação com segregação de funções, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
 - [x] **Declaração de Aplicabilidade (SoA) e análise de gap** (v0.11.0) por norma: decisão com justificativa por requisito, situação pelos controles mapeados, versões aprovadas imutáveis com hash e exportação em PDF e Excel (CSV).
 - [ ] **Área do auditor externo:** acesso temporário restrito a uma auditoria, com pedidos de evidência e amostragem.
-- [ ] **Riscos de fornecedores (TPRM):** portal com questionário para o fornecedor, evidências e reavaliação periódica.
-- [ ] **Inventário de ativos, BIA e registro de incidentes** ligados a riscos e controles.
+- [x] **Riscos de fornecedores (TPRM)** (v0.13.0): questionário pelo perfil do fornecedor, evidências com hash, conclusão segregada e reavaliação pela criticidade. Próximo passo: portal para o próprio fornecedor responder.
+- [x] **Inventário de ativos, BIA e registro de incidentes** (v0.13.0) ligados a riscos e controles, com os prazos de comunicação da LGPD.
 - [ ] **Trust Center:** página pública com certificações e controles, com documentos sensíveis liberados sob aceite de NDA.
 
 ### 🇧🇷 Fase 6 — Regulação brasileira

@@ -35,7 +35,15 @@ type DashboardData = {
   totalPoliticas: number;
   politicasPendentes: number;
   politicasRevisaoVencida: number;
+  totalAtivos: number;
+  incidentesAbertos: number;
+  incidentesPrazoLgpd: number;
+  totalFornecedores: number | null; // null: perfil sem acesso ao TPRM
+  fornecedoresVencidos: number;
 };
+
+type IncidenteResumo = { status: string; prazos?: { anpd: { situacao: string } | null; titulares: { situacao: string } | null } };
+type FornecedorResumo = { reavaliacaoVencida: boolean };
 
 type PoliticaResumo = { vigente: { minhaCiencia: string | null; revisaoVencida: boolean } | null };
 
@@ -80,7 +88,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE, resRi, resA, resP] = await Promise.all([
+        const [resN, resR, resC, resE, resRi, resA, resP, resAt, resI, resF] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
@@ -88,9 +96,12 @@ export default function DashboardPage() {
           fetch("/api/riscos"),
           fetch("/api/achados"),
           fetch("/api/politicas"),
+          fetch("/api/ativos"),
+          fetch("/api/incidentes"),
+          fetch("/api/fornecedores"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP, jsonAt, jsonI, jsonF] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
@@ -98,7 +109,14 @@ export default function DashboardPage() {
           resRi.json(),
           resA.json(),
           resP.json(),
+          resAt.json(),
+          resI.json(),
+          resF.json(),
         ]);
+        const incidentesAbertos: IncidenteResumo[] = (jsonI.data || []).filter((i: IncidenteResumo) => i.status !== "ENCERRADO");
+        // Prazo da LGPD correndo ou estourado (só ADMIN e AUDITOR recebem os prazos).
+        const prazoLgpd = (i: IncidenteResumo) => [i.prazos?.anpd?.situacao, i.prazos?.titulares?.situacao].some((x) => x === "ATRASADO" || x === "EM_AVALIACAO" || x === "NO_PRAZO");
+        const fornecedores: FornecedorResumo[] | null = jsonF.success ? jsonF.data : null;
         const politicas: PoliticaResumo[] = jsonP.data || [];
 
         const achadosAbertos: AchadoResumo[] = (jsonA.data || []).filter((a: AchadoResumo) => a.status !== "ENCERRADO");
@@ -145,6 +163,11 @@ export default function DashboardPage() {
           totalPoliticas: politicas.length,
           politicasPendentes: politicas.filter((p) => p.vigente && !p.vigente.minhaCiencia).length,
           politicasRevisaoVencida: politicas.filter((p) => p.vigente?.revisaoVencida).length,
+          totalAtivos: (jsonAt.data || []).length,
+          incidentesAbertos: incidentesAbertos.length,
+          incidentesPrazoLgpd: incidentesAbertos.filter(prazoLgpd).length,
+          totalFornecedores: fornecedores ? fornecedores.length : null,
+          fornecedoresVencidos: fornecedores ? fornecedores.filter((f) => f.reavaliacaoVencida).length : 0,
         });
       } catch (error) {
         console.error("Erro ao montar o dashboard:", error);
@@ -171,7 +194,7 @@ export default function DashboardPage() {
     <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
       
       {/* NAVEGAÇÃO RÁPIDA ATRAVÉS DE LINKS */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3">
         <Link href="/normas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📚 Frameworks</span>
           <span className="text-xs font-mono text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-900/40">{data?.totalNormas}</span>
@@ -200,7 +223,45 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📜 Políticas</span>
           <span className="text-xs font-mono text-emerald-400 bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-900/40">{data?.totalPoliticas}</span>
         </Link>
+        <Link href="/ativos" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">🗄️ Ativos</span>
+          <span className="text-xs font-mono text-cyan-400 bg-cyan-950/50 px-1.5 py-0.5 rounded border border-cyan-900/40">{data?.totalAtivos}</span>
+        </Link>
+        <Link href="/incidentes" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">🚨 Incidentes</span>
+          <span className="text-xs font-mono text-red-400 bg-red-950/50 px-1.5 py-0.5 rounded border border-red-900/40">{data?.incidentesAbertos}</span>
+        </Link>
+        {data?.totalFornecedores !== null && data?.totalFornecedores !== undefined && (
+          <Link href="/fornecedores" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+            <span className="text-sm font-medium text-slate-300 group-hover:text-white">🤝 Fornecedores</span>
+            <span className="text-xs font-mono text-orange-400 bg-orange-950/50 px-1.5 py-0.5 rounded border border-orange-900/40">{data.totalFornecedores}</span>
+          </Link>
+        )}
       </section>
+
+      {/* INCIDENTES COM PRAZO DA LGPD CORRENDO E FORNECEDORES COM REAVALIAÇÃO VENCIDA */}
+      {((data?.incidentesPrazoLgpd ?? 0) > 0 || (data?.fornecedoresVencidos ?? 0) > 0) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {(data?.incidentesPrazoLgpd ?? 0) > 0 && (
+            <Link href="/incidentes" className="flex items-center justify-between gap-4 rounded-xl border border-red-900/50 bg-red-950/20 hover:bg-red-950/30 px-5 py-4 transition-colors">
+              <div>
+                <p className="text-sm font-semibold text-red-200">{data?.incidentesPrazoLgpd} {data?.incidentesPrazoLgpd === 1 ? "incidente com prazo" : "incidentes com prazo"} de comunicação da LGPD em aberto</p>
+                <p className="text-xs text-red-300/70">ANPD e titulares em até 3 dias úteis (Resolução CD/ANPD 15/2024).</p>
+              </div>
+              <span className="text-xs font-semibold text-red-300 whitespace-nowrap">Ver →</span>
+            </Link>
+          )}
+          {(data?.fornecedoresVencidos ?? 0) > 0 && (
+            <Link href="/fornecedores" className="flex items-center justify-between gap-4 rounded-xl border border-orange-900/50 bg-orange-950/20 hover:bg-orange-950/30 px-5 py-4 transition-colors">
+              <div>
+                <p className="text-sm font-semibold text-orange-200">{data?.fornecedoresVencidos} {data?.fornecedoresVencidos === 1 ? "fornecedor sem avaliação em dia" : "fornecedores sem avaliação em dia"}</p>
+                <p className="text-xs text-orange-300/70">Reavaliação pela criticidade: crítica a cada 180 dias, alta 365.</p>
+              </div>
+              <span className="text-xs font-semibold text-orange-300 whitespace-nowrap">Ver →</span>
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* POLÍTICAS QUE PEDEM A CIÊNCIA DE QUEM ESTÁ VENDO */}
       {((data?.politicasPendentes ?? 0) > 0 || (data?.politicasRevisaoVencida ?? 0) > 0) && (

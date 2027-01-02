@@ -74,6 +74,9 @@ model Controle {
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+  fornecedores FornecedorControle[]
+  ativos       AtivoControle[]
+  incidentes   IncidenteControle[]
 }
 
 // ============================================================
@@ -275,6 +278,16 @@ model Usuario {
   versoesPoliticaAprovadas VersaoPolitica[]  @relation("PoliticaAprovadaPor")
   cienciasPolitica         CienciaPolitica[]
 
+  fornecedoresCriados      Fornecedor[]          @relation("FornecedorCriadoPor")
+  avaliacoesCriadas        AvaliacaoFornecedor[] @relation("AvaliacaoCriadaPor")
+  avaliacoesEnviadas       AvaliacaoFornecedor[] @relation("AvaliacaoEnviadaPor")
+  avaliacoesConcluidas     AvaliacaoFornecedor[] @relation("AvaliacaoConcluidaPor")
+  anexosAvaliacao          AnexoAvaliacao[]      @relation("AnexoAvaliacaoEnviadoPor")
+  biasRevisadas            Ativo[]               @relation("BiaRevisadaPor")
+  ativosCriados            Ativo[]               @relation("AtivoCriadoPor")
+  incidentesCriados        Incidente[]           @relation("IncidenteCriadoPor")
+  incidentesEncerrados     Incidente[]           @relation("IncidenteEncerradoPor")
+  registrosIncidente       RegistroIncidente[]   @relation("RegistroIncidenteAutor")
   @@unique([origem, idExterno])
 }
 
@@ -389,6 +402,9 @@ model Risco {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
+  fornecedores FornecedorRisco[]
+  ativos       AtivoRisco[]
+  incidentes   IncidenteRisco[]
   @@index([status])
 }
 
@@ -701,3 +717,243 @@ model CienciaPolitica {
 
   @@unique([versaoId, usuarioId])
 }
+
+// ============================================================
+// RISCOS DE FORNECEDORES (TPRM) — v0.13.0
+// Fornecedor com criticidade e dados tratados; avaliação pelo questionário com segregação
+// (quem preenche não conclui), conteúdo congelado com hash e reavaliação periódica.
+// ============================================================
+model Fornecedor {
+  id               String     @id @default(cuid())
+  nome             String
+  documento        String?    @unique // CNPJ sem máscara (numérico ou alfanumérico)
+  servico          String
+  categoria        String?
+  criticidade      Severidade
+  acessoSistemas   Boolean    @default(false)
+  dadosPessoais    Boolean    @default(false)
+  dadosSensiveis   Boolean    @default(false)
+  dadosCartao      Boolean    @default(false)
+  responsavelEmail String
+  contatoNome      String?
+  contatoEmail     String?
+  ativo            Boolean    @default(true)
+  encerradoEm      DateTime?
+  criadoPorId      String?
+  criadoPor        Usuario?   @relation("FornecedorCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  riscos           FornecedorRisco[]
+  controles        FornecedorControle[]
+  avaliacoes       AvaliacaoFornecedor[]
+  ativos           Ativo[]
+  criadoEm         DateTime   @default(now())
+  atualizadoEm     DateTime   @default(now())
+}
+
+model FornecedorRisco {
+  fornecedorId String
+  riscoId      String
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id], onDelete: Cascade)
+  risco        Risco      @relation(fields: [riscoId], references: [id], onDelete: Cascade)
+
+  @@id([fornecedorId, riscoId])
+}
+
+model FornecedorControle {
+  fornecedorId String
+  controleId   String
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id], onDelete: Cascade)
+  controle     Controle   @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  @@id([fornecedorId, controleId])
+}
+
+model AvaliacaoFornecedor {
+  id               String     @id @default(cuid())
+  fornecedorId     String
+  fornecedor       Fornecedor @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  numero           Int
+  questionario     String
+  status           String     @default("RASCUNHO") // RASCUNHO, EM_ANALISE ou CONCLUIDA
+  respostas        Json       @default("{}")
+  autoresIds       String[]   @default([])
+  criadoPorId      String?
+  criadoPor        Usuario?   @relation("AvaliacaoCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  enviadoPorId     String?
+  enviadoPor       Usuario?   @relation("AvaliacaoEnviadaPor", fields: [enviadoPorId], references: [id], onDelete: SetNull)
+  enviadoEm        DateTime?
+  conteudo         Json? // congelado no envio
+  hash             String? // SHA-256 do conteúdo congelado
+  pontuacao        Int?
+  sugestao         String? // calculada pelas respostas
+  resultado        String? // APTO, APTO_COM_RESSALVAS ou NAO_APTO
+  parecer          String?
+  proximaAvaliacao DateTime?
+  autoaprovacao    Boolean    @default(false)
+  enviadaAlgumaVez Boolean    @default(false)
+  motivoDevolucao  String?
+  concluidoPorId   String?
+  concluidoPor     Usuario?   @relation("AvaliacaoConcluidaPor", fields: [concluidoPorId], references: [id], onDelete: SetNull)
+  concluidoEm      DateTime?
+  anexos           AnexoAvaliacao[]
+  criadoEm         DateTime   @default(now())
+  atualizadoEm     DateTime   @default(now())
+
+  @@unique([fornecedorId, numero])
+}
+
+model AnexoAvaliacao {
+  id           String              @id @default(cuid())
+  avaliacaoId  String
+  avaliacao    AvaliacaoFornecedor @relation(fields: [avaliacaoId], references: [id], onDelete: Restrict)
+  urlArquivo   String
+  nomeArquivo  String
+  descricao    String?
+  tamanhoBytes Int
+  mimeType     String
+  sha256       String
+  enviadoPorId String?
+  enviadoPor   Usuario?            @relation("AnexoAvaliacaoEnviadoPor", fields: [enviadoPorId], references: [id], onDelete: SetNull)
+  criadoEm     DateTime            @default(now())
+
+  @@index([avaliacaoId])
+}
+
+// ============================================================
+// INVENTÁRIO DE ATIVOS COM BIA — v0.13.0
+// ============================================================
+model Ativo {
+  id                  String     @id @default(cuid())
+  codigo              String     @unique
+  nome                String
+  tipo                String // SISTEMA, DADOS, INFRAESTRUTURA, PROCESSO, SERVICO_TERCEIRO, PESSOAS ou LOCAL
+  descricao           String?
+  donoEmail           String
+  classificacao       String // PUBLICA, INTERNA, CONFIDENCIAL ou RESTRITA
+  dadosPessoais       Boolean    @default(false)
+  fornecedorId        String?
+  fornecedor          Fornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+  ativo               Boolean    @default(true)
+  rtoHoras            Int?
+  rpoHoras            Int?
+  impactoFinanceiro   Int?
+  impactoOperacional  Int?
+  impactoLegal        Int?
+  impactoReputacional Int?
+  biaRevisadaEm       DateTime?
+  biaRevisadaPorId    String?
+  biaRevisadaPor      Usuario?   @relation("BiaRevisadaPor", fields: [biaRevisadaPorId], references: [id], onDelete: SetNull)
+  criadoPorId         String?
+  criadoPor           Usuario?   @relation("AtivoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  riscos              AtivoRisco[]
+  controles           AtivoControle[]
+  incidentes          IncidenteAtivo[]
+  criadoEm            DateTime   @default(now())
+  atualizadoEm        DateTime   @default(now())
+}
+
+model AtivoRisco {
+  ativoId String
+  riscoId String
+  ativo   Ativo @relation(fields: [ativoId], references: [id], onDelete: Cascade)
+  risco   Risco @relation(fields: [riscoId], references: [id], onDelete: Cascade)
+
+  @@id([ativoId, riscoId])
+}
+
+model AtivoControle {
+  ativoId    String
+  controleId String
+  ativo      Ativo    @relation(fields: [ativoId], references: [id], onDelete: Cascade)
+  controle   Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  @@id([ativoId, controleId])
+}
+
+// ============================================================
+// REGISTRO DE INCIDENTES — v0.13.0
+// Guardado por no mínimo cinco anos (Resolução CD/ANPD 15/2024): não se apaga, a linha do tempo só
+// recebe acréscimos e o incidente encerrado fica imutável.
+// ============================================================
+model Incidente {
+  id                    String     @id @default(cuid())
+  codigo                String     @unique // INC-AAAA-NNNN
+  titulo                String
+  descricao             String // relato original, imutável
+  analise               String?
+  categoria             String
+  severidade            Severidade
+  status                String     @default("ABERTO") // ABERTO, CONTIDO, RESOLVIDO ou ENCERRADO
+  responsavelEmail      String
+  ocorridoEm            DateTime?
+  detectadoEm           DateTime
+  contidoEm             DateTime?
+  resolvidoEm           DateTime?
+  encerradoEm           DateTime?
+  dadosPessoais         Boolean    @default(false)
+  dadosPessoaisDesde    DateTime?
+  dadosPessoaisRelatados Boolean   @default(false)
+  descarteDadosPessoais String?
+  riscoRelevante        Boolean?
+  justificativaRisco    String?
+  prazoEmDobro          Boolean    @default(false)
+  comunicadoAnpdEm      DateTime?
+  protocoloAnpd         String?
+  comunicadoTitularesEm DateTime?
+  causaRaiz             String?
+  licoesAprendidas      String?
+  autoaprovacao         Boolean    @default(false)
+  criadoPorId           String?
+  criadoPor             Usuario?   @relation("IncidenteCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  encerradoPorId        String?
+  encerradoPor          Usuario?   @relation("IncidenteEncerradoPor", fields: [encerradoPorId], references: [id], onDelete: SetNull)
+  ativos                IncidenteAtivo[]
+  riscos                IncidenteRisco[]
+  controles             IncidenteControle[]
+  registros             RegistroIncidente[]
+  criadoEm              DateTime   @default(now())
+  atualizadoEm          DateTime   @default(now())
+
+  @@index([status])
+}
+
+model IncidenteAtivo {
+  incidenteId String
+  ativoId     String
+  incidente   Incidente @relation(fields: [incidenteId], references: [id], onDelete: Restrict)
+  ativo       Ativo     @relation(fields: [ativoId], references: [id], onDelete: Restrict)
+
+  @@id([incidenteId, ativoId])
+}
+
+model IncidenteRisco {
+  incidenteId String
+  riscoId     String
+  incidente   Incidente @relation(fields: [incidenteId], references: [id], onDelete: Restrict)
+  risco       Risco     @relation(fields: [riscoId], references: [id], onDelete: Restrict)
+
+  @@id([incidenteId, riscoId])
+}
+
+model IncidenteControle {
+  incidenteId String
+  controleId  String
+  incidente   Incidente @relation(fields: [incidenteId], references: [id], onDelete: Restrict)
+  controle    Controle  @relation(fields: [controleId], references: [id], onDelete: Restrict)
+
+  @@id([incidenteId, controleId])
+}
+
+model RegistroIncidente {
+  id          String    @id @default(cuid())
+  incidenteId String
+  incidente   Incidente @relation(fields: [incidenteId], references: [id], onDelete: Restrict)
+  tipo        String // ABERTURA, ATUALIZACAO, STATUS, NOTA, LGPD, VINCULOS ou ENCERRAMENTO
+  texto       String
+  usuarioId   String?
+  usuario     Usuario?  @relation("RegistroIncidenteAutor", fields: [usuarioId], references: [id], onDelete: SetNull)
+  usuarioNome String
+  criadoEm    DateTime  @default(now())
+
+  @@index([incidenteId, criadoEm])
+}
+
