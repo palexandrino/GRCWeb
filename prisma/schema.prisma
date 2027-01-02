@@ -70,6 +70,7 @@ model Controle {
   riscos              RiscoControle[]     // Riscos que este controle mitiga
   metricas            MetricaControle[]   // Métricas do GovernorWeb mapeadas (com limiar)
   revisoesImportadas  RevisaoAcessoImportada[] // Revisões de acesso do GovernorWeb importadas como evidência
+  politicas PoliticaControle[] // Políticas que fundamentam o controle (v0.12.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -270,6 +271,9 @@ model Usuario {
   decisoesSoa       AplicabilidadeRequisito[] @relation("SoaDecididaPor")
   versoesSoaAprovadas VersaoSoa[]           @relation("SoaAprovadaPor")
   historicoSoa      HistoricoSoa[]
+  versoesPoliticaCriadas   VersaoPolitica[]  @relation("PoliticaCriadaPor")
+  versoesPoliticaAprovadas VersaoPolitica[]  @relation("PoliticaAprovadaPor")
+  cienciasPolitica         CienciaPolitica[]
 
   @@unique([origem, idExterno])
 }
@@ -632,4 +636,68 @@ model HistoricoSoa {
   criadoEm    DateTime @default(dbgenerated("clock_timestamp()"))
 
   @@index([normaId, criadoEm])
+}
+
+// ============================================================
+model Politica {
+  id                       String             @id @default(cuid())
+  codigo                   String             @unique
+  titulo                   String
+  descricao                String?
+  periodicidadeRevisaoDias Int                @default(365)
+  versoes                  VersaoPolitica[]
+  controles                PoliticaControle[]
+  criadoEm                 DateTime           @default(now())
+  atualizadoEm             DateTime           @default(now())
+}
+
+model PoliticaControle {
+  politicaId String
+  controleId String
+  politica   Politica @relation(fields: [politicaId], references: [id], onDelete: Cascade)
+  controle   Controle @relation(fields: [controleId], references: [id], onDelete: Cascade)
+
+  @@id([politicaId, controleId])
+}
+
+model VersaoPolitica {
+  id                       String            @id @default(cuid())
+  politicaId               String
+  politica                 Politica          @relation(fields: [politicaId], references: [id], onDelete: Restrict)
+  numero                   Int
+  status                   String            @default("RASCUNHO") // RASCUNHO, VIGENTE ou SUBSTITUIDA
+  conteudo                 String
+  resumoMudancas           String?
+  hash                     String            @default("") // preenchido pelo banco: SHA-256 do texto
+  autoresIds               String[]          @default([])
+  // Título e periodicidade aprovados junto com o texto (o banco os congela na publicação).
+  titulo                   String?
+  periodicidadeRevisaoDias Int?
+  autoaprovacao            Boolean           @default(false)
+  criadoPorId              String?
+  criadoPor                Usuario?          @relation("PoliticaCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  aprovadoPorId            String?
+  aprovadoPor              Usuario?          @relation("PoliticaAprovadaPor", fields: [aprovadoPorId], references: [id], onDelete: SetNull)
+  aprovadoEm               DateTime?
+  substituidaEm            DateTime?
+  ciencias                 CienciaPolitica[]
+  criadoEm                 DateTime          @default(now())
+  atualizadoEm             DateTime          @default(now())
+
+  @@unique([politicaId, numero])
+}
+
+model CienciaPolitica {
+  id           String         @id @default(cuid())
+  versaoId     String
+  versao       VersaoPolitica @relation(fields: [versaoId], references: [id], onDelete: Restrict)
+  usuarioId    String?
+  usuario      Usuario?       @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  usuarioNome  String
+  usuarioEmail String
+  hash         String
+  ip           String?
+  criadoEm     DateTime       @default(dbgenerated("clock_timestamp()"))
+
+  @@unique([versaoId, usuarioId])
 }
