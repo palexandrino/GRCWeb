@@ -7,6 +7,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDialogo } from "@/components/Dialogo";
 import { sugerirMetricas, type RequisitoDoControle } from "@/lib/governorweb-sugestoes";
 
 export type Indicador = {
@@ -40,6 +41,7 @@ export default function IndicadoresGovernorWeb({
   aoAlterar: () => void;
   requisitos?: RequisitoDoControle[];
 }) {
+  const { confirmar } = useDialogo();
   const [catalogo, setCatalogo] = useState<Definicao[]>([]);
   const [codigo, setCodigo] = useState("");
   const [operador, setOperador] = useState<Indicador["operador"]>("IGUAL");
@@ -95,7 +97,7 @@ export default function IndicadoresGovernorWeb({
   }
 
   async function remover(i: Indicador) {
-    if (!window.confirm(`Remover ${i.codigo} deste controle? As leituras anteriores continuam guardadas como histórico.`)) return;
+    if (!(await confirmar({ titulo: `Remover ${i.codigo} deste controle?`, mensagem: "As leituras anteriores continuam guardadas como histórico.", perigo: true }))) return;
     const res = await fetch(`/api/controles/${controleId}/metricas/${i.id}`, { method: "DELETE" });
     if (res.ok) aoAlterar();
     else setMensagem("Não foi possível remover.");

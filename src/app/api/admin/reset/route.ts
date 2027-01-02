@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { exigirSessao, ADMIN, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
-import { esvaziarDiretorio } from "@/lib/storage";
+import { excluirArquivo } from "@/lib/storage";
 import { obterIp } from "@/lib/ip";
 
 const FRASE_CONFIRMACAO = "APAGAR TODOS OS DADOS";
@@ -20,7 +20,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
+    // Só os arquivos das evidências apagadas saem do disco: os anexos das avaliações de fornecedores
+    // (evidência imutável de avaliação concluída) ficam.
+    const arquivos = await prisma.$transaction(async (tx) => {
+      const evidencias = await tx.evidencia.findMany({ select: { urlArquivo: true } });
       await tx.achado.deleteMany({}); // ações caem em cascata
       await tx.risco.deleteMany({}); // vínculos e aceites caem em cascata
       await tx.norma.deleteMany({}); // requisitos e vínculos caem em cascata
@@ -33,11 +36,15 @@ export async function POST(req: NextRequest) {
           ip: obterIp(req),
         },
       });
+      return evidencias.map((e) => e.urlArquivo);
     });
 
-    await esvaziarDiretorio();
+    await Promise.allSettled(arquivos.map((u) => excluirArquivo(u)));
     return NextResponse.json({ success: true, message: "Base de GRC e arquivos de evidência apagados." });
   } catch (erro) {
+    if ((erro as { code?: string })?.code === "P2003") {
+      return NextResponse.json({ success: false, message: "O reset foi recusado: há registros que precisam ficar (incidentes ligados a riscos ou controles, versões aprovadas da Declaração de Aplicabilidade). Nada foi apagado." }, { status: 409 });
+    }
     return erroInterno("POST /api/admin/reset", erro, "Erro ao executar o reset.");
   }
 }

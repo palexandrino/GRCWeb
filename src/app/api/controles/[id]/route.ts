@@ -86,6 +86,7 @@ export async function DELETE(req: NextRequest, { params }: Contexto) {
     return NextResponse.json({ success: true, message: "Controle e mapeamentos associados removidos com sucesso!" });
   } catch (erro: unknown) {
     if ((erro as { code?: string })?.code === "P2025") return naoEncontrado();
+    if ((erro as { code?: string })?.code === "P2003") return NextResponse.json({ success: false, message: "Controle ligado a incidente não se exclui: o registro de incidentes é guardado por cinco anos." }, { status: 409 });
     return erroInterno("DELETE /api/controles/:id", erro, "Falha interna ao processar a exclusão do controle.");
   }
 }
