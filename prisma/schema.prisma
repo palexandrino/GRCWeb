@@ -20,6 +20,7 @@ model Norma {
   // Uma Norma possui múltiplos Requisitos
   requisitos Requisito[]
   versoesSoa VersaoSoa[] // Declarações de Aplicabilidade aprovadas (v0.11.0)
+  auditorias AuditoriaNorma[] // Escopo de auditorias externas (v0.14.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -77,6 +78,8 @@ model Controle {
   fornecedores FornecedorControle[]
   ativos       AtivoControle[]
   incidentes   IncidenteControle[]
+  amostrasAuditoria AmostraAuditoria[]
+  pedidosAuditoria  PedidoEvidencia[]
 }
 
 // ============================================================
@@ -124,6 +127,7 @@ model Evidencia {
   comentarios ComentarioEvidencia[]
   testes      TesteControle[]
   revisaoImportada RevisaoAcessoImportada?
+  citacoesAuditoria EvidenciaMovimento[] // Citada em resposta a pedido de auditor externo (v0.14.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -159,6 +163,7 @@ enum Role {
   USER    // anexa evidências
   AUDITOR // revisa evidências, testa controles, registra riscos e achados
   ADMIN   // administra a plataforma
+  AUDITOR_EXTERNO // auditor de terceira parte: só a área do auditor, só a auditoria dele, só na janela (v0.14.0)
 }
 
 // Origem da conta: senha local ou login corporativo (SSO)
@@ -288,6 +293,16 @@ model Usuario {
   incidentesCriados        Incidente[]           @relation("IncidenteCriadoPor")
   incidentesEncerrados     Incidente[]           @relation("IncidenteEncerradoPor")
   registrosIncidente       RegistroIncidente[]   @relation("RegistroIncidenteAutor")
+
+  auditoriasCriadas    AuditoriaExterna[] @relation("AuditoriaCriadaPor")
+  auditoriasEncerradas AuditoriaExterna[] @relation("AuditoriaEncerradaPor")
+  acessosAuditor       AcessoAuditor[]    @relation("AcessoDoAuditor")
+  acessosConcedidos    AcessoAuditor[]    @relation("AcessoConcedidoPor")
+  acessosRevogados     AcessoAuditor[]    @relation("AcessoRevogadoPor")
+  amostrasCriadas      AmostraAuditoria[] @relation("AmostraCriadaPor")
+  pedidosCriados       PedidoEvidencia[]  @relation("PedidoCriadoPor")
+  pedidosConcluidos    PedidoEvidencia[]  @relation("PedidoConcluidoPor")
+  movimentosPedido     MovimentoPedido[]  @relation("MovimentoAutor")
   @@unique([origem, idExterno])
 }
 
@@ -957,3 +972,159 @@ model RegistroIncidente {
   @@index([incidenteId, criadoEm])
 }
 
+// ============================================================
+// ÁREA DO AUDITOR EXTERNO (v0.14.0)
+// Auditoria com escopo (normas), período auditado e janela de acesso. O auditor externo só vê a dele,
+// só na janela. Regras críticas nos triggers (SQLSTATE GR003); numeração, nomes, datas e a amostra
+// são preenchidos pelo banco.
+// ============================================================
+model AuditoriaExterna {
+  id              String    @id @default(cuid())
+  codigo          String    @unique
+  titulo          String
+  empresaAuditora String
+  tipo            String // CERTIFICACAO, MANUTENCAO, RECERTIFICACAO, PCI_DSS ou OUTRA
+  periodoInicio   DateTime
+  periodoFim      DateTime
+  acessoInicio    DateTime
+  acessoFim       DateTime
+  status          String    @default("ABERTA") // ABERTA ou ENCERRADA
+  observacoes     String?
+  conclusao       String?
+  criadoPorId     String?
+  criadoPor       Usuario?  @relation("AuditoriaCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  encerradaEm     DateTime?
+  encerradaPorId  String?
+  encerradaPor    Usuario?  @relation("AuditoriaEncerradaPor", fields: [encerradaPorId], references: [id], onDelete: SetNull)
+  normas          AuditoriaNorma[]
+  acessos         AcessoAuditor[]
+  pedidos         PedidoEvidencia[]
+  amostras        AmostraAuditoria[]
+  criadoEm        DateTime  @default(now())
+  atualizadoEm    DateTime  @default(now())
+}
+
+model AuditoriaNorma {
+  auditoriaId String
+  normaId     String
+  auditoria   AuditoriaExterna @relation(fields: [auditoriaId], references: [id], onDelete: Cascade)
+  norma       Norma            @relation(fields: [normaId], references: [id], onDelete: Restrict)
+
+  @@id([auditoriaId, normaId])
+}
+
+model AcessoAuditor {
+  id             String           @id @default(cuid())
+  auditoriaId    String
+  auditoria      AuditoriaExterna @relation(fields: [auditoriaId], references: [id], onDelete: Restrict)
+  usuarioId      String
+  usuario        Usuario          @relation("AcessoDoAuditor", fields: [usuarioId], references: [id], onDelete: Cascade)
+  concedidoPorId String?
+  concedidoPor   Usuario?         @relation("AcessoConcedidoPor", fields: [concedidoPorId], references: [id], onDelete: SetNull)
+  concedidoEm    DateTime         @default(now())
+  revogadoEm     DateTime?
+  revogadoPorId  String?
+  revogadoPor    Usuario?         @relation("AcessoRevogadoPor", fields: [revogadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([auditoriaId])
+}
+
+model AmostraAuditoria {
+  id                String           @id @default(cuid())
+  auditoriaId       String
+  auditoria         AuditoriaExterna @relation(fields: [auditoriaId], references: [id], onDelete: Restrict)
+  numero            Int              @default(0)
+  controleId        String?
+  controle          Controle?        @relation(fields: [controleId], references: [id], onDelete: SetNull)
+  controleNome      String           @default("")
+  periodoInicio     DateTime
+  periodoFim        DateTime
+  metodo            String           @default("SHA256_SEMENTE_V1")
+  semente           String
+  tamanhoSolicitado Int
+  tamanhoPopulacao  Int              @default(0)
+  tamanhoAmostra    Int              @default(0)
+  hashPopulacao     String           @default("")
+  populacaoIds      String[]         @default([])
+  itensIds          String[]         @default([])
+  criadoPorId       String?
+  criadoPor         Usuario?         @relation("AmostraCriadaPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  criadoPorNome     String           @default("")
+  criadoEm          DateTime         @default(now())
+  pedidos           PedidoEvidencia[]
+
+  @@unique([auditoriaId, numero])
+}
+
+model PedidoEvidencia {
+  id             String            @id @default(cuid())
+  auditoriaId    String
+  auditoria      AuditoriaExterna  @relation(fields: [auditoriaId], references: [id], onDelete: Restrict)
+  numero         Int               @default(0)
+  titulo         String
+  descricao      String
+  controleId     String?
+  controle       Controle?         @relation(fields: [controleId], references: [id], onDelete: SetNull)
+  controleNome   String?
+  amostraId      String?
+  amostra        AmostraAuditoria? @relation(fields: [amostraId], references: [id], onDelete: Restrict)
+  prazo          DateTime
+  status         String            @default("ABERTO") // ABERTO, RESPONDIDO, DEVOLVIDO, ACEITO ou CANCELADO
+  criadoPorId    String?
+  criadoPor      Usuario?          @relation("PedidoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  criadoPorNome  String            @default("")
+  concluidoEm    DateTime?
+  concluidoPorId String?
+  concluidoPor   Usuario?          @relation("PedidoConcluidoPor", fields: [concluidoPorId], references: [id], onDelete: SetNull)
+  movimentos     MovimentoPedido[]
+  criadoEm       DateTime          @default(now())
+  atualizadoEm   DateTime          @default(now())
+
+  @@unique([auditoriaId, numero])
+  @@index([auditoriaId, status])
+}
+
+model MovimentoPedido {
+  id           String               @id @default(cuid())
+  pedidoId     String
+  pedido       PedidoEvidencia      @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  tipo         String // RESPOSTA, DEVOLUCAO, ACEITE ou CANCELAMENTO
+  texto        String               @default("")
+  autorId      String?
+  autor        Usuario?             @relation("MovimentoAutor", fields: [autorId], references: [id], onDelete: SetNull)
+  autorNome    String               @default("")
+  autorExterno Boolean              @default(false)
+  transacao    BigInt               @default(0)
+  criadoEm     DateTime             @default(now())
+  anexos       AnexoMovimento[]
+  evidencias   EvidenciaMovimento[]
+
+  @@index([pedidoId, criadoEm])
+}
+
+model AnexoMovimento {
+  id           String          @id @default(cuid())
+  movimentoId  String
+  movimento    MovimentoPedido @relation(fields: [movimentoId], references: [id], onDelete: Restrict)
+  urlArquivo   String
+  nomeArquivo  String
+  tamanhoBytes Int
+  mimeType     String
+  sha256       String
+  criadoEm     DateTime        @default(now())
+
+  @@index([movimentoId])
+}
+
+model EvidenciaMovimento {
+  id           String          @id @default(cuid())
+  movimentoId  String
+  movimento    MovimentoPedido @relation(fields: [movimentoId], references: [id], onDelete: Restrict)
+  evidenciaId  String?
+  evidencia    Evidencia?      @relation(fields: [evidenciaId], references: [id], onDelete: SetNull)
+  nomeArquivo  String
+  controleNome String          @default("")
+  sha256       String
+
+  @@index([movimentoId])
+}

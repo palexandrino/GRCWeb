@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, { params }: Contexto) {
   if (!sessao.ok) return sessao.resposta;
   const id = idSchema.safeParse((await params).id);
   if (!id.success) return naoEncontrada();
-  const gestao = sessao.usuario.role !== "USER";
+  const gestao = GESTAO.includes(sessao.usuario.role);
   try {
     const [p, usuarios, agora] = await Promise.all([
       prisma.politica.findUnique({
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest, { params }: Contexto) {
           },
         },
       }),
-      prisma.usuario.count(),
+      prisma.usuario.count({ where: { role: { not: "AUDITOR_EXTERNO" } } }), // auditor externo não adere às políticas internas
       agoraDoBanco(prisma),
     ]);
     if (!p) return naoEncontrada();

@@ -10,9 +10,12 @@ import { getToken } from "next-auth/jwt";
 import { prisma } from "./prisma";
 import { segredoNextAuth } from "./env";
 
-export type Papel = "ADMIN" | "AUDITOR" | "USER";
+// AUDITOR_EXTERNO (v0.14.0) fica fora de LEITURA de propósito: toda rota existente o nega por padrão.
+// Ele só entra nas rotas /api/auditor/* (exigirAuditorExterno) e na ativação de MFA e troca de senha.
+export type Papel = "ADMIN" | "AUDITOR" | "USER" | "AUDITOR_EXTERNO";
 
 export const LEITURA: Papel[] = ["ADMIN", "AUDITOR", "USER"];
+export const CONTA_PROPRIA: Papel[] = ["ADMIN", "AUDITOR", "USER", "AUDITOR_EXTERNO"];
 export const GESTAO: Papel[] = ["ADMIN", "AUDITOR"];
 export const ADMIN: Papel[] = ["ADMIN"];
 

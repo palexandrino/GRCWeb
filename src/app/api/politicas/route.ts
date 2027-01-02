@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
   if (!sessao.ok) return sessao.resposta;
   try {
-    return NextResponse.json({ success: true, data: await resumoPoliticas(sessao.usuario.id, sessao.usuario.role !== "USER") });
+    return NextResponse.json({ success: true, data: await resumoPoliticas(sessao.usuario.id, GESTAO.includes(sessao.usuario.role)) });
   } catch (erro) {
     return erroInterno("GET /api/politicas", erro, "Erro ao listar as políticas.");
   }

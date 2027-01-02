@@ -21,12 +21,16 @@ const TITULOS_ROTAS: Record<string, string> = {
   "/fornecedores": "Riscos de Fornecedores · GRCWeb",
   "/ativos": "Inventário de Ativos · GRCWeb",
   "/incidentes": "Registro de Incidentes · GRCWeb",
+  "/auditorias": "Auditorias Externas · GRCWeb",
+  "/auditor": "Área do Auditor Externo · GRCWeb",
   "/admin": "Painel de Controle de TI · GRCWeb",
 };
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
-  useSession();
+  const { data: session } = useSession();
   const pathname = usePathname() || "/";
+  // Auditor externo (v0.14.0): o "início" dele é o portal da auditoria.
+  const inicio = session?.user?.role === "AUDITOR_EXTERNO" ? "/auditor" : "/";
   
   // Guardamos o nome padrão e garantimos um fallback de segurança
   const [nomeEmpresa, setNomeEmpresa] = useState("Governança · Risco · Compliance");
@@ -85,9 +89,9 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
           
           {/* Lado Esquerdo: Navegação e Identidade */}
           <div className="flex items-center gap-4">
-            {pathname !== "/" && (
+            {pathname !== inicio && (
               <Link 
-                href="/" 
+                href={inicio} 
                 className="text-xs text-slate-400 hover:text-white border border-slate-800 hover:border-slate-700 bg-slate-950 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 font-medium select-none"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

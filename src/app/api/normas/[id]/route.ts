@@ -66,7 +66,7 @@ export async function DELETE(req: NextRequest, { params }: Contexto) {
     // Norma com Declaração de Aplicabilidade aprovada não se exclui (o banco também recusa):
     // o histórico aprovado não pode sumir nem recomeçar da versão 1.
     if ((await prisma.versaoSoa.count({ where: { normaId: id.data } })) > 0) {
-      return NextResponse.json({ success: false, message: "Esta norma tem Declaração de Aplicabilidade aprovada e não pode ser excluída." }, { status: 409 });
+      return NextResponse.json({ success: false, message: "Esta norma tem Declaração de Aplicabilidade aprovada ou está no escopo de uma auditoria externa e não pode ser excluída." }, { status: 409 });
     }
     // Requisitos e vínculos de cross-walking caem em cascata (onDelete: Cascade no schema)
     const norma = await prisma.norma.delete({ where: { id: id.data } });
@@ -81,7 +81,7 @@ export async function DELETE(req: NextRequest, { params }: Contexto) {
     return NextResponse.json({ success: true, message: "Framework e mapeamentos excluídos com sucesso!" });
   } catch (erro: unknown) {
     if ((erro as { code?: string })?.code === "P2025") return naoEncontrada();
-    if ((erro as { code?: string })?.code === "P2003") return NextResponse.json({ success: false, message: "Esta norma tem Declaração de Aplicabilidade aprovada e não pode ser excluída." }, { status: 409 });
+    if ((erro as { code?: string })?.code === "P2003") return NextResponse.json({ success: false, message: "Esta norma tem Declaração de Aplicabilidade aprovada ou está no escopo de uma auditoria externa e não pode ser excluída." }, { status: 409 });
     return erroInterno("DELETE /api/normas/:id", erro, "Erro ao excluir norma.");
   }
 }

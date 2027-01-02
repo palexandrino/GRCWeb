@@ -39,7 +39,7 @@ export default function UserMenu() {
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Acesso Liberado</p>
           <p className="text-sm font-medium text-slate-200 truncate">{emailUsuario}</p>
           <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-md uppercase">
-            {roleUsuario}
+            {roleUsuario === "AUDITOR_EXTERNO" ? "Auditor externo" : roleUsuario}
           </span>
         </div>
 

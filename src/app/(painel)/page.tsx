@@ -40,6 +40,8 @@ type DashboardData = {
   incidentesPrazoLgpd: number;
   totalFornecedores: number | null; // null: perfil sem acesso ao TPRM
   fornecedoresVencidos: number;
+  auditoriasAbertas: number | null; // null: perfil sem acesso às auditorias externas
+  pedidosAuditoriaAtrasados: number;
 };
 
 type IncidenteResumo = { status: string; prazos?: { anpd: { situacao: string } | null; titulares: { situacao: string } | null } };
@@ -88,7 +90,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE, resRi, resA, resP, resAt, resI, resF] = await Promise.all([
+        const [resN, resR, resC, resE, resRi, resA, resP, resAt, resI, resF, resAu] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
@@ -99,9 +101,10 @@ export default function DashboardPage() {
           fetch("/api/ativos"),
           fetch("/api/incidentes"),
           fetch("/api/fornecedores"),
+          fetch("/api/auditorias"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP, jsonAt, jsonI, jsonF] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP, jsonAt, jsonI, jsonF, jsonAu] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
@@ -112,6 +115,7 @@ export default function DashboardPage() {
           resAt.json(),
           resI.json(),
           resF.json(),
+          resAu.json(),
         ]);
         const incidentesAbertos: IncidenteResumo[] = (jsonI.data || []).filter((i: IncidenteResumo) => i.status !== "ENCERRADO");
         // Prazo da LGPD correndo ou estourado (só ADMIN e AUDITOR recebem os prazos).
@@ -168,6 +172,8 @@ export default function DashboardPage() {
           incidentesPrazoLgpd: incidentesAbertos.filter(prazoLgpd).length,
           totalFornecedores: fornecedores ? fornecedores.length : null,
           fornecedoresVencidos: fornecedores ? fornecedores.filter((f) => f.reavaliacaoVencida).length : 0,
+          auditoriasAbertas: jsonAu.success ? (jsonAu.data as { status: string }[]).filter((x) => x.status === "ABERTA").length : null,
+          pedidosAuditoriaAtrasados: jsonAu.success ? (jsonAu.data as { status: string; pedidosAtrasados: number }[]).reduce((t, x) => t + (x.status === "ABERTA" ? x.pedidosAtrasados : 0), 0) : 0,
         });
       } catch (error) {
         console.error("Erro ao montar o dashboard:", error);
@@ -231,6 +237,12 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">🚨 Incidentes</span>
           <span className="text-xs font-mono text-red-400 bg-red-950/50 px-1.5 py-0.5 rounded border border-red-900/40">{data?.incidentesAbertos}</span>
         </Link>
+        {data?.auditoriasAbertas !== null && data?.auditoriasAbertas !== undefined && (
+          <Link href="/auditorias" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+            <span className="text-sm font-medium text-slate-300 group-hover:text-white">🔍 Auditorias externas</span>
+            <span className={`text-xs font-mono px-1.5 py-0.5 rounded border ${data.pedidosAuditoriaAtrasados > 0 ? "text-red-300 bg-red-950/50 border-red-900/40" : "text-indigo-300 bg-indigo-950/50 border-indigo-900/40"}`} title={data.pedidosAuditoriaAtrasados > 0 ? `${data.pedidosAuditoriaAtrasados} pedido(s) atrasado(s)` : "Auditorias abertas"}>{data.auditoriasAbertas}</span>
+          </Link>
+        )}
         {data?.totalFornecedores !== null && data?.totalFornecedores !== undefined && (
           <Link href="/fornecedores" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
             <span className="text-sm font-medium text-slate-300 group-hover:text-white">🤝 Fornecedores</span>
