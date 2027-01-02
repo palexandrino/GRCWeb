@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { exigirSessao, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
+import { exigirSessao, CONTA_PROPRIA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { senhaSchema, primeiraMensagem } from "@/lib/validacao";
 import { consumir, LIMITES } from "@/lib/rate-limit";
 import { obterIp } from "@/lib/ip";
@@ -15,7 +15,7 @@ const trocaSchema = z
   .refine((d) => d.senhaAtual !== d.novaSenha, "A nova senha deve ser diferente da atual.");
 
 export async function POST(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
+  const sessao = await exigirSessao(req, CONTA_PROPRIA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
 
   const limite = await consumir(`senha:${sessao.usuario.id}`, LIMITES.senhaPorConta.limite, LIMITES.senhaPorConta.janelaMs);

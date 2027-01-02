@@ -83,7 +83,7 @@ export async function resumoPoliticas(usuarioId: string, gestao: boolean, db: Cl
         },
       },
     }),
-    db.usuario.count(),
+    db.usuario.count({ where: { role: { not: "AUDITOR_EXTERNO" } } }), // auditor externo não adere às políticas internas
     agoraDoBanco(db),
   ]);
   return politicas.map((p) => {

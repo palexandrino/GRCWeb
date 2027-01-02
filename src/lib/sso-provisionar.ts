@@ -42,6 +42,10 @@ export async function provisionarUsuarioSso(perfil: PerfilValido, ip: string): P
 
   const porEmail = await prisma.usuario.findUnique({ where: { email: perfil.email } });
   if (porEmail) {
+    // Conta de auditor externo é sempre local e restrita à auditoria: nunca vira login corporativo.
+    if (porEmail.role === "AUDITOR_EXTERNO") {
+      return { ok: false, motivo: "O e-mail pertence a uma conta de auditor externo." };
+    }
     // Vincula só conta local ainda não ligada a outro provedor
     if (porEmail.origem !== "LOCAL") {
       return { ok: false, motivo: `O e-mail já está vinculado a outra conta ${porEmail.origem}.` };

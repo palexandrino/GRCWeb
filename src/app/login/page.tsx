@@ -74,6 +74,7 @@ export default function LoginPage() {
     MFA_INVALIDO: "Código incorreto, expirado ou já utilizado. Verifique o app ou o kit de emergência.",
     MUITAS_TENTATIVAS: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
     USE_SSO: "Esta conta usa o login corporativo. Entre com o botão da Microsoft ou do Google.",
+    AUDITOR_FORA_DA_JANELA: "Seu acesso de auditor externo não está ativo agora (fora da janela da auditoria ou já encerrado). Fale com quem convidou você.",
   };
 
   async function handleLogin(e: React.FormEvent) {

@@ -61,6 +61,11 @@ export async function PUT(req: NextRequest) {
     const alvo = await prisma.usuario.findUnique({ where: { id }, select: { role: true } });
     if (!alvo) return NextResponse.json({ success: false, message: "Usuário não encontrado." }, { status: 404 });
 
+    // Conta de auditor externo (v0.14.0) não troca de papel: é criada e encerrada pela auditoria.
+    if (alvo.role === "AUDITOR_EXTERNO" && role) {
+      return erroValidacao("Conta de auditor externo não muda de papel. Revogue o acesso na auditoria e crie uma conta interna, se for o caso.");
+    }
+
     if (alvo.role === "ADMIN" && role && role !== "ADMIN") {
       const admins = await prisma.usuario.count({ where: { role: "ADMIN" } });
       if (admins <= 1) return erroValidacao("O sistema precisa manter pelo menos um administrador.");

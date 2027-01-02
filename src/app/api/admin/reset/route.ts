@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, message: "Base de GRC e arquivos de evidência apagados." });
   } catch (erro) {
     if ((erro as { code?: string })?.code === "P2003") {
-      return NextResponse.json({ success: false, message: "O reset foi recusado: há registros que precisam ficar (incidentes ligados a riscos ou controles, versões aprovadas da Declaração de Aplicabilidade). Nada foi apagado." }, { status: 409 });
+      return NextResponse.json({ success: false, message: "O reset foi recusado: há registros que precisam ficar (incidentes ligados a riscos ou controles, versões aprovadas da Declaração de Aplicabilidade, normas no escopo de auditorias externas). Nada foi apagado." }, { status: 409 });
     }
     return erroInterno("POST /api/admin/reset", erro, "Erro ao executar o reset.");
   }

@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, { params }: Contexto) {
   if (!sessao.ok) return sessao.resposta;
   const id = idSchema.safeParse((await params).id);
   if (!id.success) return naoEncontrado();
-  const gestao = sessao.usuario.role !== "USER";
+  const gestao = GESTAO.includes(sessao.usuario.role);
   try {
     const i = await prisma.incidente.findUnique({
       where: { id: id.data },

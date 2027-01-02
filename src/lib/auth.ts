@@ -24,6 +24,7 @@ export const ERRO_MFA_REQUERIDO = "MFA_REQUERIDO";
 export const ERRO_MFA_INVALIDO = "MFA_INVALIDO";
 export const ERRO_BLOQUEADO = "MUITAS_TENTATIVAS";
 export const ERRO_USE_SSO = "USE_SSO";
+export const ERRO_AUDITOR_FORA_DA_JANELA = "AUDITOR_FORA_DA_JANELA";
 
 const SESSAO_HORAS = 8;
 
@@ -74,6 +75,17 @@ export const authOptions: AuthOptions = {
         if (usuario.origem !== "LOCAL") {
           await registrar("LOGIN_SSO_EXIGIDO", `Tentativa de login por senha em conta ${usuario.origem}.`, ip, usuario.id);
           throw new Error(ERRO_USE_SSO);
+        }
+
+        // Auditor externo (v0.14.0): só entra com acesso ativo a uma auditoria aberta, dentro da janela.
+        if (usuario.role === "AUDITOR_EXTERNO") {
+          const [vigente] = await prisma.$queryRaw<{ ok: boolean }[]>`
+            SELECT EXISTS (SELECT 1 FROM "AcessoAuditor" a WHERE a."usuarioId" = ${usuario.id} AND a."revogadoEm" IS NULL
+              AND grc_auditor_vigente(a."usuarioId", a."auditoriaId")) AS ok`;
+          if (!vigente?.ok) {
+            await registrar("LOGIN_AUDITOR_FORA_DA_JANELA", "Auditor externo sem acesso ativo ou fora da janela da auditoria.", ip, usuario.id);
+            throw new Error(ERRO_AUDITOR_FORA_DA_JANELA);
+          }
         }
 
         if (usuario.mfaAtivo) {

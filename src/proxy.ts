@@ -13,6 +13,11 @@ const PAGINAS_PUBLICAS = [/^\/login\/?$/];
 const PAGINAS_ADMIN = [/^\/admin(\/|$)/, /^\/importar(\/|$)/];
 // Única página liberada para quem ainda não ativou o MFA (obrigatório)
 const PAGINA_MFA = "/configuracoes/seguranca";
+// Auditor externo (v0.14.0): só a área do auditor e a própria segurança (MFA e senha). As rotas
+// também o recusam (exigirSessao), isto só bloqueia cedo.
+const PAGINAS_AUDITOR_EXTERNO = [/^\/auditor(\/|$)/, /^\/configuracoes\/seguranca\/?$/];
+const APIS_AUDITOR_EXTERNO = [/^\/api\/auditor(\/|$)/, /^\/api\/usuario\/(mfa|alterar-senha)\/?$/];
+const PORTAL_AUDITOR = /^\/auditor(\/|$)/;
 
 function politicaCsp(nonce: string): string {
   const dev = process.env.NODE_ENV !== "production";
@@ -67,6 +72,16 @@ export async function proxy(req: NextRequest) {
       const destino = new URL(PAGINA_MFA, req.url);
       destino.searchParams.set("mfa", "obrigatorio");
       return NextResponse.redirect(destino);
+    }
+
+    if (token.role === "AUDITOR_EXTERNO") {
+      if (ehApi && !APIS_AUDITOR_EXTERNO.some((r) => r.test(pathname))) {
+        return NextResponse.json({ success: false, message: "Acesso negado para o seu perfil." }, { status: 403 });
+      }
+      if (!ehApi && !PAGINAS_AUDITOR_EXTERNO.some((r) => r.test(pathname))) return NextResponse.redirect(new URL("/auditor", req.url));
+    } else if (!ehApi && PORTAL_AUDITOR.test(pathname)) {
+      // O portal é só do auditor externo; a equipe interna acompanha em /auditorias.
+      return NextResponse.redirect(new URL("/auditorias", req.url));
     }
 
     if (!ehApi && PAGINAS_ADMIN.some((r) => r.test(pathname)) && token.role !== "ADMIN") {

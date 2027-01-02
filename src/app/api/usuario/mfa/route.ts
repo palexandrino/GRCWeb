@@ -6,7 +6,7 @@ import crypto from "crypto";
 import qrcode from "qrcode";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { exigirSessao, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
+import { exigirSessao, CONTA_PROPRIA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { novoSegredoTotp, uriTotp, verificarTotp } from "@/lib/totp";
 import { cifrar, decifrar, hashSha256 } from "@/lib/cripto";
 import { consumir, LIMITES } from "@/lib/rate-limit";
@@ -21,7 +21,7 @@ const corpoSchema = z.object({
 
 // GET: estado do MFA e, se ainda não estiver ativo, um segredo novo para pareamento
 export async function GET(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
+  const sessao = await exigirSessao(req, CONTA_PROPRIA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
 
   try {
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 
 // POST: ativa o MFA (o código do app confirma o pareamento)
 export async function POST(req: NextRequest) {
-  const sessao = await exigirSessao(req, LEITURA, { permitirSemMfa: true });
+  const sessao = await exigirSessao(req, CONTA_PROPRIA, { permitirSemMfa: true });
   if (!sessao.ok) return sessao.resposta;
   const ip = obterIp(req);
 

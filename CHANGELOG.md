@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.14.0 — Área do auditor externo (janeiro de 2027)
+
+- **Auditoria externa** (em *Auditorias externas*, ADMIN e AUDITOR):
+  - **Cadastro:** a auditoria tem título, empresa auditora, tipo (certificação, manutenção, recertificação, PCI DSS), as normas do escopo, o período auditado e uma janela de acesso de até 180 dias. Recebe o código AUD-AAAA-NNN.
+  - **Edição:** enquanto aberta, a auditoria pode ser editada. O período auditado trava depois da primeira amostra.
+  - **Exclusão:** só a auditoria que nunca teve acesso, pedido nem amostra pode ser excluída.
+  - **Encerramento:** encerrar exige uma conclusão, revoga todos os acessos de auditor (as sessões caem na hora) e congela a auditoria, os pedidos, a linha do tempo, as amostras e o escopo.
+- **Conta de auditor externo** (papel novo `AUDITOR_EXTERNO`):
+  - **Criação:** só um ADMIN cria, dentro da auditoria. A conta é sempre local (nunca SSO), tem MFA obrigatório no primeiro acesso e não pode ser criada nem convertida pelo cadastro geral de usuários.
+  - **Acesso:** vale para uma auditoria por vez, só dentro da janela e só enquanto ela estiver aberta. Fora disso, o login é recusado e o portal responde 403, com a data do banco.
+  - **Revogação:** tem efeito na hora e não se desfaz (dá para conceder de novo, inclusive em outra auditoria).
+  - **Isolamento:** o papel fica fora da lista de leitura, então todas as rotas internas o recusam por padrão, e o proxy redireciona qualquer outra página para o portal. Ele não entra na adesão às políticas internas.
+- **Portal do auditor** (`/auditor`):
+  - **O que aparece:** só a auditoria dele. São os controles do escopo com o tamanho de amostra sugerido pela frequência (anual 1, trimestral 2, mensal 2, semanal 5, diária 25), os requisitos com a decisão da SoA, as evidências aprovadas do período (download com o SHA-256 no cabeçalho), os testes do período e o texto das políticas vigentes ligadas.
+  - **Fora do escopo:** controle ou evidência de fora responde 404, sem revelar que existe. Riscos, incidentes, fornecedores, usuários e logs não aparecem.
+  - **Trilha:** cada visualização e cada download ficam registrados.
+- **Pedidos de evidência (PBC):**
+  - **Quem faz o quê:** o auditor abre pedidos com prazo, ligados ou não a um controle do escopo. A equipe interna responde com texto, anexos (mesmas regras das evidências, SHA-256 gravado) e evidências aprovadas do repositório (o SHA-256 do arquivo fica na citação, e o download confere). O auditor aceita, devolve (com motivo) ou cancela (com motivo).
+  - **Linha do tempo:** só recebe acréscimos e é o único jeito de mudar a situação do pedido.
+  - **Prazos e exportação:** os atrasados aparecem na auditoria e no painel, e os pedidos exportam em CSV (com proteção contra fórmula) dos dois lados.
+- **Amostragem reprodutível:**
+  - **Sorteio:** o auditor escolhe o controle e o tamanho, e a semente vem de `crypto.randomBytes`. O banco calcula a população (evidências aprovadas do controle no período), o hash dela e os itens, que são os n menores SHA-256(semente:id).
+  - **Conferência:** o portal mostra a semente, o hash e a lista da população, confere de novo e explica como refazer fora do sistema.
+  - **Registro:** a amostra abre o pedido com os itens, não muda nem se apaga, e cada novo sorteio fica registrado com o seu número.
+- **Regras no banco (SQLSTATE GR003):**
+  - **Segregação:** só o auditor com acesso vigente abre, aceita, devolve, cancela e sorteia, e só ADMIN ou AUDITOR interno responde.
+  - **Papel:** o papel de auditor externo nunca muda, e a conta dele nunca é SSO. Só um ADMIN concede o acesso.
+  - **Imutabilidade:** o status do pedido só muda pela linha do tempo, e anexos só entram na transação da resposta. Pedido, linha do tempo, amostra e acesso não se apagam, e a auditoria encerrada não muda. Norma em escopo de auditoria não pode ser excluída.
+  - **Registro:** numeração, nomes e datas são carimbados pelo banco, então excluir a conta do auditor mantém os nomes nos registros.
+- **Painel:** novo atalho para as auditorias externas (ADMIN e AUDITOR), que destaca os pedidos atrasados.
+- **Endurecimento fora do bloco:** as rotas que tratavam como gestão "qualquer papel diferente de USER" passaram a usar a lista explícita de gestão, para um papel novo nunca herdar permissão por engano.
+- **Testes:** 21 testes de banco (cada regra com o caso negado, na aplicação e direto no banco, inclusive proxy, login fora da janela e revogação com sessão aberta) e 8 unitários (sorteio igual ao do banco, hash, conferência, prazos e validação).
+- **Atualização:** `npx prisma migrate deploy` aplica `20270110090000_auditoria_externa`.
+
 ## 0.13.0 — Riscos de fornecedores, inventário de ativos com BIA e registro de incidentes (janeiro de 2027)
 
 - **Riscos de fornecedores (TPRM)** (em *Fornecedores*, só ADMIN e AUDITOR):

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: Contexto) {
       select: { id: true, numero: true, hash: true, titulo: true, politica: { select: { codigo: true } }, ciencias: { orderBy: { criadoEm: "asc" }, select: { usuarioId: true, usuarioNome: true, usuarioEmail: true, criadoEm: true, ip: true, hash: true } } },
     });
     if (!vigente) return NextResponse.json({ success: false, message: "Esta política ainda não tem versão publicada." }, { status: 404 });
-    const usuarios = await prisma.usuario.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true, email: true, role: true } });
+    const usuarios = await prisma.usuario.findMany({ where: { role: { not: "AUDITOR_EXTERNO" } }, orderBy: { nome: "asc" }, select: { id: true, nome: true, email: true, role: true } });
     const porUsuario = new Map(vigente.ciencias.map((c) => [c.usuarioId, c]));
     const linhas: string[][] = [["Nome", "E-mail", "Perfil", "Situação", "Ciência em", "IP", "SHA-256 do texto lido"]];
     for (const u of usuarios) {

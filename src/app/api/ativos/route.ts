@@ -13,7 +13,7 @@ import { obterIp } from "@/lib/ip";
 export async function GET(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
   if (!sessao.ok) return sessao.resposta;
-  const gestao = sessao.usuario.role !== "USER";
+  const gestao = GESTAO.includes(sessao.usuario.role);
   try {
     const [ativos, agora] = await Promise.all([
       prisma.ativo.findMany({

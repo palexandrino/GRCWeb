@@ -5,7 +5,7 @@
 // AUDITOR veem todos, com os prazos da LGPD; os demais, só os que registraram.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { exigirSessao, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
+import { exigirSessao, GESTAO, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { primeiraMensagem } from "@/lib/validacao";
 import { incidenteCriarSchema, ROTULO_CATEGORIA } from "@/lib/incidentes";
 import { agoraDoBanco, mensagemRestricao, proximoCodigo, visaoDaGestao, visaoDoRelator } from "@/lib/incidentes-servidor";
@@ -17,7 +17,7 @@ const incluir = { criadoPor: { select: { nome: true } }, encerradoPor: { select:
 export async function GET(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
   if (!sessao.ok) return sessao.resposta;
-  const gestao = sessao.usuario.role !== "USER";
+  const gestao = GESTAO.includes(sessao.usuario.role);
   try {
     const [lista, agora] = await Promise.all([
       prisma.incidente.findMany({ where: gestao ? {} : { criadoPorId: sessao.usuario.id }, orderBy: { detectadoEm: "desc" }, include: incluir }),
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const sessao = await exigirSessao(req, LEITURA);
   if (!sessao.ok) return sessao.resposta;
-  const gestao = sessao.usuario.role !== "USER";
+  const gestao = GESTAO.includes(sessao.usuario.role);
   // O registro não se apaga (cinco anos): limite por pessoa contra inundação.
   const limite = await consumir(`incidente:${sessao.usuario.id}`, gestao ? 60 : 10, 60 * 60_000);
   if (!limite.permitido) return NextResponse.json({ success: false, message: "Muitos registros em sequência. Se é um incidente grave em andamento, acione a equipe de segurança diretamente." }, { status: 429 });
