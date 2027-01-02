@@ -18,7 +18,7 @@ export async function travarNorma(tx: Prisma.TransactionClient, normaId: string)
 }
 
 /** Relógio do banco (o mesmo do histórico), para não depender do relógio de cada réplica. */
-export async function agoraDoBanco(tx: Prisma.TransactionClient): Promise<Date> {
+export async function agoraDoBanco(tx: Cliente): Promise<Date> {
   const [linha] = await tx.$queryRaw<{ agora: Date }[]>`SELECT clock_timestamp()::timestamp(3) AS agora`;
   return linha!.agora;
 }

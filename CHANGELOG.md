@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.12.0 — Gestão de políticas (janeiro de 2027)
+
+- **Políticas com versões** (em *Políticas*): cada política tem código, título, descrição, periodicidade de revisão (30 a 1095 dias, padrão 365) e os controles que ela fundamenta. ADMIN e AUDITOR criam a política, que nasce como rascunho da versão 1, e abrem o rascunho da próxima versão a partir do texto vigente.
+- **Aprovação com segregação de funções:** só ADMIN aprova, e quem escreveu ou editou o rascunho, ou mudou o título ou a periodicidade, não aprova. A autoaprovação usa a mesma chave das evidências (`EVIDENCIA_AUTOAPROVACAO=true`), fica marcada na versão e é registrada como `AUTOAPROVACAO_POLITICA`. A aprovação leva o hash da revisão que o aprovador tem na tela (texto, resumo das mudanças, título e periodicidade): se algo mudou, é recusada. A versão anterior passa a substituída.
+- **Texto imutável:** o banco calcula o SHA-256 do texto, congela na versão o título e a periodicidade aprovados, grava as datas com o próprio relógio e recusa alterar, apagar ou truncar versão publicada. Título e periodicidade da política publicada só mudam com um rascunho aberto. A segregação também é conferida pelo banco: ele recusa aprovação sem aprovador, por um autor do rascunho (salvo autoaprovação marcada) ou que tire alguém da lista de autores, e só deixa uma versão virar substituída se uma mais nova for publicada na mesma transação. Política publicada não pode ser excluída.
+- **"Li e concordo":** cada usuário registra a ciência da versão vigente, uma vez por versão, com o hash do texto que leu (se uma nova versão sair enquanto ele lê, o registro é recusado). Data, nome e e-mail são fixados pelo banco a partir do cadastro e ficam guardados mesmo se o usuário for excluído, e a ciência não se altera nem se apaga.
+- **Painel e lista:** adesão por política (só usuários atuais; ciências de excluídos aparecem à parte), próxima revisão e revisão vencida, aviso de políticas pendentes de leitura e de revisão vencida no painel inicial. Quem só lê (USER) vê apenas as políticas publicadas, sem rascunho.
+- **Lista de ciência em Excel (CSV)** por ADMIN e AUDITOR, com todos os usuários (ciente ou pendente), data, IP e o hash lido, e o rodapé com a versão e o hash. Fórmulas neutralizadas (CWE-1236) e nome de arquivo saneado.
+- **Trilha de auditoria:** `POLITICA_CRIADA`, `POLITICA_ATUALIZADA` (com o valor antigo e o novo), `POLITICA_RASCUNHO`, `POLITICA_RASCUNHO_EDITADO`, `POLITICA_RASCUNHO_DESCARTADO`, `POLITICA_APROVADA` (com o hash), `POLITICA_CIENCIA`, `POLITICA_CIENCIAS_EXPORTADAS` e `POLITICA_EXCLUIDA`. Modelo de ameaças: T27.
+- **Revisão de segurança independente antes da publicação**, sem achado de severidade alta, com os achados corrigidos e cobertos por teste:
+  - o hash da aprovação cobria só o texto, e o autor podia trocar o resumo das mudanças depois da revisão (médio): agora cobre texto, resumo, título e periodicidade;
+  - quem só lê via título, descrição e controles de política nunca publicada e o número do rascunho: agora não vê a política nem o rascunho;
+  - título e periodicidade da política publicada mudavam sem nova versão (estender a periodicidade escondia uma revisão vencida) e o log não dizia o que mudou: agora só mudam com rascunho, quem muda vira autor, a versão guarda os valores aprovados e o log traz antes e depois;
+  - a adesão contava ciências de usuários excluídos sobre o total de usuários atuais: agora só conta os atuais;
+  - o banco não impunha o aprovador, as datas nem a substituição: agora impõe, e fixa data, nome e e-mail da ciência;
+  - corridas entre aprovar, editar e descartar respondiam 500: agora respondem 409, com o rascunho relido depois da trava;
+  - caractere NUL no texto dava 500 e corpo inválido ao abrir rascunho copiava a vigente em silêncio: agora dão 400;
+  - o detalhe carregava o texto de todas as versões: agora só o da vigente e o do rascunho;
+  - a API reconhecia a recusa da ciência pelo texto da mensagem: agora pelo SQLSTATE próprio (PL002); e o TRUNCATE tem tratamento explícito no trigger.
+  - Os testes da revisão pegaram também uma colisão de nomes no trigger da ciência que impediria excluir um usuário que já deu ciência.
+
 ## 0.11.0 — Declaração de Aplicabilidade e análise de gap (janeiro de 2027)
 
 - **Declaração de Aplicabilidade (SoA) por norma** (em *Normas → Declaração de Aplicabilidade*): cada requisito recebe a decisão, aplicável ou excluído, sempre com justificativa de 10 a 2000 caracteres (ISO 27001:2022 6.1.3 d). ADMIN e AUDITOR decidem.

@@ -32,7 +32,12 @@ type DashboardData = {
   achadosAbertos: number;
   achadosAtrasados: number;
   achadosCriticos: number;
+  totalPoliticas: number;
+  politicasPendentes: number;
+  politicasRevisaoVencida: number;
 };
+
+type PoliticaResumo = { vigente: { minhaCiencia: string | null; revisaoVencida: boolean } | null };
 
 type AchadoResumo = { status: string; prazo: string; severidade: string };
 
@@ -75,23 +80,26 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE, resRi, resA] = await Promise.all([
+        const [resN, resR, resC, resE, resRi, resA, resP] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
           fetch("/api/evidencias"),
           fetch("/api/riscos"),
           fetch("/api/achados"),
+          fetch("/api/politicas"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
           resE.json(),
           resRi.json(),
           resA.json(),
+          resP.json(),
         ]);
+        const politicas: PoliticaResumo[] = jsonP.data || [];
 
         const achadosAbertos: AchadoResumo[] = (jsonA.data || []).filter((a: AchadoResumo) => a.status !== "ENCERRADO");
 
@@ -134,6 +142,9 @@ export default function DashboardPage() {
           achadosAbertos: achadosAbertos.length,
           achadosAtrasados: achadosAbertos.filter((a) => prazoVencido(a)).length,
           achadosCriticos: achadosAbertos.filter((a) => a.severidade === "CRITICA" || a.severidade === "ALTA").length,
+          totalPoliticas: politicas.length,
+          politicasPendentes: politicas.filter((p) => p.vigente && !p.vigente.minhaCiencia).length,
+          politicasRevisaoVencida: politicas.filter((p) => p.vigente?.revisaoVencida).length,
         });
       } catch (error) {
         console.error("Erro ao montar o dashboard:", error);
@@ -160,7 +171,7 @@ export default function DashboardPage() {
     <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
       
       {/* NAVEGAÇÃO RÁPIDA ATRAVÉS DE LINKS */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <Link href="/normas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">📚 Frameworks</span>
           <span className="text-xs font-mono text-indigo-400 bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-900/40">{data?.totalNormas}</span>
@@ -185,7 +196,32 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">🔎 Achados</span>
           <span className="text-xs font-mono text-amber-400 bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-900/40">{data?.achadosAbertos}</span>
         </Link>
+        <Link href="/politicas" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+          <span className="text-sm font-medium text-slate-300 group-hover:text-white">📜 Políticas</span>
+          <span className="text-xs font-mono text-emerald-400 bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-900/40">{data?.totalPoliticas}</span>
+        </Link>
       </section>
+
+      {/* POLÍTICAS QUE PEDEM A CIÊNCIA DE QUEM ESTÁ VENDO */}
+      {((data?.politicasPendentes ?? 0) > 0 || (data?.politicasRevisaoVencida ?? 0) > 0) && (
+        <Link
+          href="/politicas"
+          className="flex items-center justify-between gap-4 rounded-xl border border-emerald-800/50 bg-emerald-950/20 hover:bg-emerald-950/30 px-5 py-4 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl" aria-hidden>📜</span>
+            <div>
+              <p className="text-sm font-semibold text-emerald-200">
+                {(data?.politicasPendentes ?? 0) > 0 && `${data?.politicasPendentes} ${data?.politicasPendentes === 1 ? "política aguarda" : "políticas aguardam"} a sua leitura e ciência`}
+                {(data?.politicasPendentes ?? 0) > 0 && (data?.politicasRevisaoVencida ?? 0) > 0 && " · "}
+                {(data?.politicasRevisaoVencida ?? 0) > 0 && `${data?.politicasRevisaoVencida} com revisão vencida`}
+              </p>
+              <p className="text-xs text-emerald-300/70">O “li e concordo” fica registrado com a data e o hash do texto lido.</p>
+            </div>
+          </div>
+          <span className="text-xs font-semibold text-emerald-300 whitespace-nowrap">Ver políticas →</span>
+        </Link>
+      )}
 
       {/* ACHADOS QUE PEDEM ATENÇÃO */}
       {((data?.achadosAtrasados ?? 0) > 0 || (data?.achadosCriticos ?? 0) > 0) && (
