@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao, ADMIN, LEITURA, erroInterno, erroValidacao, lerJson } from "@/lib/sessao";
 import { idSchema, requisitoAtualizarSchema, primeiraMensagem } from "@/lib/validacao";
 import { obterIp } from "@/lib/ip";
+import { travarNorma } from "@/lib/soa-consulta";
 
 type Contexto = { params: Promise<{ id: string }> };
 
@@ -38,14 +39,26 @@ export async function PUT(req: NextRequest, { params }: Contexto) {
   if (!validacao.success) return erroValidacao(primeiraMensagem(validacao.error));
 
   try {
-    const requisito = await prisma.requisito.update({
-      where: { id: id.data },
-      data: validacao.data,
-      include: { norma: { select: { id: true, nome: true } } },
+    const requisito = await prisma.$transaction(async (tx) => {
+      const atual = await tx.requisito.findUnique({ where: { id: id.data }, select: { normaId: true, codigo: true, descricao: true } });
+      if (!atual) return null;
+      // Trava as normas envolvidas: a mudança e uma aprovação da Declaração de Aplicabilidade não se cruzam.
+      for (const n of [...new Set([atual.normaId, validacao.data.normaId].filter((x): x is string => Boolean(x)))].sort()) await travarNorma(tx, n);
+      const r = await tx.requisito.update({ where: { id: id.data }, data: validacao.data, include: { norma: { select: { id: true, nome: true } } } });
+      // Mudou norma, código ou texto: o banco apaga a decisão da SoA (trigger) e o histórico
+      // registra quem mexeu, nas duas normas quando o requisito muda de uma para outra.
+      const moveu = r.normaId !== atual.normaId;
+      if (moveu || r.codigo !== atual.codigo || r.descricao !== atual.descricao) {
+        const tipo = moveu ? "REQUISITO_MOVIDO" : "REQUISITO_ALTERADO";
+        const normas = moveu ? [atual.normaId, r.normaId] : [r.normaId];
+        await tx.historicoSoa.createMany({ data: normas.map((normaId) => ({ normaId, requisitoId: r.id, codigo: r.codigo, tipo, usuarioId: sessao.usuario.id })) });
+      }
+      await tx.logAtividade.create({
+        data: { usuarioId: sessao.usuario.id, acao: "UPDATE_REQUISITO", detalhes: `Atualizou o requisito "${r.codigo}".`, ip: obterIp(req) },
+      });
+      return r;
     });
-    await prisma.logAtividade.create({
-      data: { usuarioId: sessao.usuario.id, acao: "UPDATE_REQUISITO", detalhes: `Atualizou o requisito "${requisito.codigo}".`, ip: obterIp(req) },
-    });
+    if (!requisito) return naoEncontrado();
     return NextResponse.json({ success: true, data: requisito });
   } catch (erro: unknown) {
     const codigo = (erro as { code?: string })?.code;
@@ -64,10 +77,19 @@ export async function DELETE(req: NextRequest, { params }: Contexto) {
   if (!id.success) return naoEncontrado();
 
   try {
-    const requisito = await prisma.requisito.delete({ where: { id: id.data } });
-    await prisma.logAtividade.create({
-      data: { usuarioId: sessao.usuario.id, acao: "DELETE_REQUISITO", detalhes: `Excluiu o requisito "${requisito.codigo}".`, ip: obterIp(req) },
+    const requisito = await prisma.$transaction(async (tx) => {
+      const atual = await tx.requisito.findUnique({ where: { id: id.data }, select: { normaId: true } });
+      if (!atual) return null;
+      await travarNorma(tx, atual.normaId);
+      const r = await tx.requisito.delete({ where: { id: id.data } });
+      // O requisito some da Declaração de Aplicabilidade: quem excluiu não aprova a próxima versão.
+      await tx.historicoSoa.create({ data: { normaId: r.normaId, requisitoId: r.id, codigo: r.codigo, tipo: "REQUISITO_EXCLUIDO", usuarioId: sessao.usuario.id } });
+      await tx.logAtividade.create({
+        data: { usuarioId: sessao.usuario.id, acao: "DELETE_REQUISITO", detalhes: `Excluiu o requisito "${r.codigo}".`, ip: obterIp(req) },
+      });
+      return r;
     });
+    if (!requisito) return naoEncontrado();
     return new NextResponse(null, { status: 204 });
   } catch (erro: unknown) {
     if ((erro as { code?: string })?.code === "P2025") return naoEncontrado();

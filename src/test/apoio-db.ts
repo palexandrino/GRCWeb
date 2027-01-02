@@ -26,7 +26,8 @@ export async function criarControle(periodicidadeDias = 30) {
       nome: `Controle de teste ${randomUUID().slice(0, 8)}`,
       responsavelEmail: "responsavel@exemplo.test",
       periodicidadeDias,
-      proximaRevisao: new Date("2027-01-01T00:00:00Z"),
+      // Relativa a hoje: uma data fixa vence um dia e quebra os testes (venceu em 01/01/2027).
+      proximaRevisao: new Date(Date.now() + periodicidadeDias * 86_400_000),
     },
   });
 }

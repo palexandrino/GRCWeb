@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useDialogo } from "@/components/Dialogo";
 
@@ -240,6 +241,7 @@ export default function NormasPage() {
                   <tr key={norma.id} className="hover:bg-slate-800/30 transition-colors group">
                     <td className="px-6 py-4">
                       <span className="font-medium text-white">{norma.nome}</span>
+                      <Link href={`/normas/${norma.id}/soa`} className="mt-0.5 block text-xs text-indigo-300 hover:text-indigo-200">Declaração de Aplicabilidade →</Link>
                     </td>
                     <td className="px-6 py-4 hidden md:table-cell">
                       <span className="text-slate-400">{norma.descricao ?? <span className="text-slate-600 italic">Sem descrição</span>}</span>

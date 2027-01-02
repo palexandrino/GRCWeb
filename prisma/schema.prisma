@@ -19,6 +19,7 @@ model Norma {
 
   // Uma Norma possui múltiplos Requisitos
   requisitos Requisito[]
+  versoesSoa VersaoSoa[] // Declarações de Aplicabilidade aprovadas (v0.11.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -40,6 +41,7 @@ model Requisito {
 
   // Relação N:N com Controles (via tabela pivô)
   controles ControleRequisito[]
+  aplicabilidade AplicabilidadeRequisito? // Decisão da Declaração de Aplicabilidade (v0.11.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -265,6 +267,9 @@ model Usuario {
   acoesConcluidas  AcaoAchado[]    @relation("AcaoConcluidaPor")
   metricasCriadas  MetricaControle[] @relation("MetricaCriadaPor")
   tokensGovernorWeb IntegracaoGovernorWeb[] @relation("TokenGovernorWeb")
+  decisoesSoa       AplicabilidadeRequisito[] @relation("SoaDecididaPor")
+  versoesSoaAprovadas VersaoSoa[]           @relation("SoaAprovadaPor")
+  historicoSoa      HistoricoSoa[]
 
   @@unique([origem, idExterno])
 }
@@ -580,4 +585,51 @@ model RevisaoAcessoImportada {
 
   @@unique([revisaoGovernorWebId, controleId])
   @@index([controleId, encerradaEm])
+}
+
+// ============================================================
+// DECLARAÇÃO DE APLICABILIDADE (SoA) — v0.11.0
+// Decisão por requisito: aplicável ou excluído, sempre com justificativa (ISO 27001:2022 6.1.3 d).
+// A situação de implementação não é guardada: sai dos controles mapeados (src/lib/soa.ts).
+// ============================================================
+model AplicabilidadeRequisito {
+  requisitoId     String    @id
+  requisito       Requisito @relation(fields: [requisitoId], references: [id], onDelete: Cascade)
+  aplicavel       Boolean
+  justificativa   String
+  atualizadoPorId String?
+  atualizadoPor   Usuario?  @relation("SoaDecididaPor", fields: [atualizadoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm    DateTime  @default(now())
+}
+
+// Versão aprovada da SoA de uma norma: conteúdo congelado e hash SHA-256 (imutável por trigger).
+model VersaoSoa {
+  id            String   @id @default(cuid())
+  normaId       String
+  norma         Norma    @relation(fields: [normaId], references: [id], onDelete: Restrict)
+  numero        Int
+  conteudo      Json
+  hash          String
+  observacao    String?
+  aprovadoPorId String?
+  aprovadoPor   Usuario? @relation("SoaAprovadaPor", fields: [aprovadoPorId], references: [id], onDelete: SetNull)
+  aprovadoEm    DateTime @default(now())
+
+  @@unique([normaId, numero])
+}
+
+// Histórico de quem mexeu na declaração (só acréscimo, data do relógio do banco): base da segregação
+// de funções na aprovação. Sem chave para requisito e norma: sobrevive à exclusão do requisito.
+model HistoricoSoa {
+  id          BigInt   @id @default(autoincrement())
+  normaId     String
+  requisitoId String
+  codigo      String
+  tipo        String   // DECISAO, REQUISITO_ALTERADO, REQUISITO_MOVIDO, REQUISITO_EXCLUIDO ou REQUISITO_IMPORTADO
+  aplicavel   Boolean?
+  usuarioId   String?
+  usuario     Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  criadoEm    DateTime @default(dbgenerated("clock_timestamp()"))
+
+  @@index([normaId, criadoEm])
 }

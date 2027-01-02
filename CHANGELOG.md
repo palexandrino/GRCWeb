@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.11.0 — Declaração de Aplicabilidade e análise de gap (janeiro de 2027)
+
+- **Declaração de Aplicabilidade (SoA) por norma** (em *Normas → Declaração de Aplicabilidade*): cada requisito recebe a decisão, aplicável ou excluído, sempre com justificativa de 10 a 2000 caracteres (ISO 27001:2022 6.1.3 d). ADMIN e AUDITOR decidem.
+- **Análise de gap sem digitação:** a situação de cada requisito aplicável sai dos controles mapeados. É *implementado* quando todos estão efetivos (evidência aprovada vigente, revisão no prazo, último teste sem reprovação e nenhum achado alto ou crítico aberto), *parcial* quando só parte está, e *não implementado* sem controle ou sem nenhum efetivo. Cada lacuna vem com o motivo e o controle, e o resumo mostra o percentual implementado sobre os aplicáveis. Códigos em ordem natural (A.5.2 antes de A.5.10).
+- **Versões aprovadas:** só ADMIN aprova, só com todos os requisitos decididos, só se algo mudou desde a versão anterior e só o conteúdo que ele tem na tela (a aprovação leva a assinatura do que foi revisado; se a declaração mudou depois, é recusada). Quem mexeu na declaração desde a última versão (qualquer decisão, ou mover, editar, excluir ou importar requisito da norma) não aprova a nova: segregação de funções pelo histórico só de acréscimo `HistoricoSoa`, não só pelo último autor de cada item. A autoaprovação usa a mesma chave das evidências (`EVIDENCIA_AUTOAPROVACAO=true`) e é registrada como `AUTOAPROVACAO_SOA`. O conteúdo fica congelado em JSON com hash SHA-256, conferido a cada leitura e exportação, e o banco recusa alterar, apagar ou truncar a versão. Norma com versão aprovada não pode ser excluída.
+- **Decisão que não viaja:** requisito que muda de norma, de código ou de texto perde a decisão (trigger no banco, vale para a edição e para a importação), e quem decidir de novo fica registrado.
+- **Exportação:** PDF (gerado no navegador) e CSV para o Excel (BOM e ponto e vírgula), do rascunho atual ou de uma versão aprovada, com número, data, quem aprovou e o hash no rodapé. O CSV neutraliza fórmulas (injeção de fórmula, CWE-1236) e tem nome de arquivo saneado.
+- **Revisão de segurança independente antes da publicação**, sem achado de severidade alta, com os achados corrigidos e cobertos por teste:
+  - mover para a norma um requisito já decidido em outra (ou editar o texto de um requisito decidido) contornava a segregação: agora o banco apaga a decisão e o histórico registra quem mexeu;
+  - a segregação olhava só o último autor de cada decisão e a data vinha do relógio da aplicação, fora de transação: agora decisão, aprovação e edição de requisitos travam a norma, usam o relógio do banco e a aprovação consulta o histórico inteiro;
+  - o ADMIN podia aprovar um conteúdo alterado depois de abrir a tela: agora a aprovação exige a assinatura do que foi revisado;
+  - excluir a norma tirava as versões aprovadas do alcance da aplicação e a numeração recomeçava: agora a exclusão é recusada;
+  - versão com hash divergente saía em CSV e PDF: agora a exportação é recusada;
+  - um teste "não testado" depois de uma reprovação tornava o controle efetivo: agora vale o último teste conclusivo;
+  - a versão guarda também o e-mail de quem aprovou (nomes iguais), e o CSV neutraliza também fórmulas em largura total ou depois de espaços.
+- **Trilha de auditoria:** `SOA_DECISAO` (sem a justificativa no log), `SOA_APROVADA` (com o hash) e `SOA_EXPORTADA`.
+- **Testes:** o apoio dos testes de banco criava controles com a próxima revisão fixa em 01/01/2027, que venceu e quebrava um teste da rotina de expiração; agora a data é relativa ao dia.
+
 ## 0.10.0 — Revisões de acesso do GovernorWeb como evidência (janeiro de 2027)
 
 - **Revisões de acesso como evidência:** nos controles que medem a revisão de acesso (mapeiam `access.days_since_last_review` ou `access.revocations_not_applied`), cada revisão encerrada no GovernorWeb (v0.3.0-alpha.4 ou mais novo) vira, uma única vez por controle, uma evidência *Em análise* com um resumo em texto: escopo, datas, contas revisadas, decisões, revogações aplicadas e o JSON que recalcula o hash. O auditor aprova ou rejeita pelo fluxo de sempre. Revisão com item sem decisão ou revogação não aplicada vem com aviso na descrição. No máximo 20 por sincronização.
