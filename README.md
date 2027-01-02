@@ -52,6 +52,7 @@ O problema que ele resolve é conhecido de qualquer área de GRC: a mesma revis�
 | 🗄️ **Inventário de ativos com BIA** | Dono, classificação, dados pessoais e a análise de impacto no negócio (RTO, RPO e impactos financeiro, operacional, legal e reputacional), que define a criticidade do ativo e vence em um ano. Ligado a riscos, controles e ao fornecedor que o hospeda. *(v0.13.0)* |
 | 🚨 **Registro de incidentes** | Qualquer pessoa registra; a equipe trata com linha do tempo só de acréscimos, status que só avança, causa raiz e lições aprendidas. Com dado pessoal afetado, mostra os prazos de comunicação à ANPD e aos titulares em dias úteis (Resolução CD/ANPD 15/2024). Quem registrou não encerra, e o registro não se apaga. *(v0.13.0)* |
 | 🔍 **Área do auditor externo** | O auditor da certificadora entra com conta própria, MFA obrigatório e acesso só ao escopo da auditoria e ao período auditado, dentro de uma janela que vence sozinha. Ele abre pedidos de evidência, a equipe responde com anexos (SHA-256) ou evidências aprovadas, e ele aceita ou devolve. A amostragem é sorteada pelo banco a partir de uma semente registrada, e qualquer pessoa refaz e confere. Cada visualização e download fica na trilha. *(v0.14.0)* |
+| 🛡️ **Trust Center** | Página pública de confiança com certificações válidas, percentual de implementação por norma (calculado da SoA), subprocessadores e documentos públicos. Relatórios, AOC e questionários ficam sob NDA: o interessado aceita o termo (versão e hash gravados), a equipe aprova e ele recebe um link com prazo e limite de downloads, que pode ser revogado. *(v0.15.0)* |
 | 🕓 **Linha do tempo do controle** | Evidências, decisões, testes, achados, ações e riscos de cada controle numa tela só. |
 | ⏰ **Prazos que não passam despercebidos** | Painel com controles conformes, a vencer em 7 dias e vencidos, além de alertas por e-mail agendados para os responsáveis. |
 | 👥 **Perfis de acesso (RBAC)** | ADMIN, AUDITOR e USER, verificados no servidor em todas as rotas. As telas escondem o que o perfil não pode fazer. |
@@ -109,6 +110,16 @@ O portal do auditor da certificadora mostra só a auditoria dele: os controles d
 </p>
 
 <img src="docs/screenshots/auditoria-gestao.png" alt="Auditoria externa vista pela equipe interna com escopo, janela, auditor com acesso, pedidos aceito, devolvido, atrasado e respondido, amostra e encerramento" width="100%">
+
+### Trust Center
+A página pública mostra as certificações válidas, o percentual de implementação por norma (vindo da SoA), os subprocessadores e os documentos públicos. Para os documentos sob NDA, o interessado preenche o pedido e aceita o termo. Abaixo, a fila de pedidos da equipe (aprovar, recusar com motivo, revogar o link) e a página que o cliente abre pelo link, com prazo e downloads restantes.
+
+<img src="docs/screenshots/trust-publico.png" alt="Página pública do Trust Center com certificação ISO 27001 válida, percentual de implementação, subprocessadores, documentos públicos e formulário de pedido sob NDA" width="100%">
+
+<p>
+<img src="docs/screenshots/trust-gestao.png" alt="Fila de pedidos de acesso do Trust Center com pedidos pendentes, recusado e aprovado com link até a data de validade e downloads usados" width="49%">
+<img src="docs/screenshots/trust-acesso.png" alt="Página de acesso sob NDA com o nome do solicitante, a validade do link, os downloads restantes e os documentos liberados" width="49%">
+</p>
 
 ### Gestão de políticas
 À esquerda, a visão de um colaborador: as políticas que aguardam a leitura dele, a adesão de cada uma e a revisão vencida da política de controle de acesso (a política ainda em rascunho não aparece para ele). À direita, a mesma política vista pelo ADMIN: a versão vigente com o hash, o botão "Li e concordo", o rascunho da versão 2 com o resumo das mudanças, o título e a periodicidade que serão aprovados junto e quem o escreveu (que não pode aprová-lo), e as versões publicadas com as ciências de cada uma.
@@ -322,7 +333,7 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | **Autenticação** | bcrypt, MFA TOTP obrigatório com proteção contra reuso de código, códigos de recuperação com hash, limite de tentativas por conta e por IP, compartilhado entre instâncias pelo Redis |
 | **Login corporativo** | OIDC com Entra ID (tenant fixo, perfil pelo grupo) e Google Workspace (e-mail verificado e domínio permitido). Conta SSO não entra por senha |
 | **Sessão** | JWT assinado, revogação ao trocar a senha ou resetar o MFA, papel conferido no banco a cada requisição |
-| **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão. O auditor externo fica fora da lista de leitura: toda rota interna o recusa por padrão, e o portal confere a cada requisição o acesso ativo, a auditoria aberta e a janela pelo relógio do banco |
+| **Autorização** | RBAC no servidor em todas as rotas de API, com 401 sem sessão e 403 sem permissão. O auditor externo fica fora da lista de leitura: toda rota interna o recusa por padrão, e o portal confere a cada requisição o acesso ativo, a auditoria aberta e a janela pelo relógio do banco. As rotas públicas do Trust Center só existem com a página publicada, têm limite por IP e por e-mail e só entregam documento público ou liberado pelo link vigente |
 | **Integridade** | Segregação de funções na aprovação de evidências, no teste de controle, no encerramento de achados e no aceite de risco; decisões condicionais contra operações simultâneas; testes imutáveis por trigger; achados de auditoria que não podem ser apagados |
 | **Auditoria** | Log só de inclusão (UPDATE e DELETE recusados pelo banco), hash SHA-256 encadeado, data do relógio do banco e verificação de integridade |
 | **CSRF** | Rotas de escrita só aceitam requisições da própria origem (`Origin` e `Sec-Fetch-Site`) |
@@ -355,8 +366,11 @@ Por ser uma ferramenta que guarda evidências de auditoria, o GRCWeb foi revisad
 | Importar CSV, usuários, branding, SMTP, logs e reset | | | ✓ |
 | Criar auditoria externa, responder pedidos, revogar auditor e encerrar | | ✓ | ✓ |
 | Dar acesso de auditor externo | | | ✓ |
+| Consultar o Trust Center e os pedidos de acesso | | ✓ | ✓ |
+| Aprovar, recusar e revogar pedidos de documentos sob NDA | | ✓ | ✓ |
+| Publicar a página, editar o termo de NDA, documentos, certificações e subprocessadores | | | ✓ |
 
-O **AUDITOR_EXTERNO** (v0.14.0) não aparece na tabela porque não usa nenhuma dessas rotas: só o portal da auditoria dele, onde consulta o escopo, abre pedidos, sorteia amostras e aceita ou devolve respostas.
+O visitante da página pública do Trust Center (v0.15.0) não tem conta: vê só o que foi publicado e baixa documentos sob NDA pelo link que recebeu. O **AUDITOR_EXTERNO** (v0.14.0) não aparece na tabela porque não usa nenhuma dessas rotas: só o portal da auditoria dele, onde consulta o escopo, abre pedidos, sorteia amostras e aceita ou devolve respostas.
 
 </details>
 
@@ -546,14 +560,14 @@ Planejamento das próximas versões, organizado em fases. As ideias vêm da roti
 - [ ] **A IA só recomenda:** o parecer entra na fila de revisão e quem decide continua sendo o auditor. Cada parecer guarda o modelo usado.
 - [ ] **Privacidade e segurança:** opção de modelo local (Ollama) ou no próprio tenant (Azure OpenAI); conteúdo da evidência tratado como entrada não confiável (proteção contra prompt injection), sem ferramentas e com saída estruturada.
 
-### 🧭 Fase 5 — GRC completo (registro de riscos na v0.6.0, Declaração de Aplicabilidade na v0.11.0, gestão de políticas na v0.12.0, fornecedores, ativos e incidentes na v0.13.0 e área do auditor externo na v0.14.0)
+### 🧭 Fase 5 — GRC completo (registro de riscos na v0.6.0, Declaração de Aplicabilidade na v0.11.0, gestão de políticas na v0.12.0, fornecedores, ativos e incidentes na v0.13.0, área do auditor externo na v0.14.0 e Trust Center na v0.15.0)
 - [x] **Registro de riscos (o "R" do GRC)** (v0.6.0): ativo ou processo, ameaça, probabilidade × impacto, risco inerente e residual, tratamento e mapa de calor 5×5, com cada risco ligado aos controles que o mitigam.
 - [x] **Gestão de políticas** (v0.12.0): versões, aprovação com segregação de funções, publicação e registro de "li e concordo" dos colaboradores, ligadas aos controles.
 - [x] **Declaração de Aplicabilidade (SoA) e análise de gap** (v0.11.0) por norma: decisão com justificativa por requisito, situação pelos controles mapeados, versões aprovadas imutáveis com hash e exportação em PDF e Excel (CSV).
 - [x] **Área do auditor externo** (v0.14.0): acesso temporário restrito a uma auditoria (escopo, período e janela), pedidos de evidência com segregação e amostragem reprodutível calculada pelo banco.
 - [x] **Riscos de fornecedores (TPRM)** (v0.13.0): questionário pelo perfil do fornecedor, evidências com hash, conclusão segregada e reavaliação pela criticidade. Próximo passo: portal para o próprio fornecedor responder.
 - [x] **Inventário de ativos, BIA e registro de incidentes** (v0.13.0) ligados a riscos e controles, com os prazos de comunicação da LGPD.
-- [ ] **Trust Center:** página pública com certificações e controles, com documentos sensíveis liberados sob aceite de NDA.
+- [x] **Trust Center** (v0.15.0): página pública com certificações, conformidade por norma e subprocessadores, e documentos sensíveis liberados sob aceite de NDA por link com prazo, limite de downloads e revogação.
 
 ### 🇧🇷 Fase 6 — Regulação brasileira
 - [ ] **Frameworks prontos** para o setor financeiro e de pagamentos: Resolução CMN 4.893 (com as alterações da CMN 5.274/2025) e Resolução BCB 85 (com as da BCB 538/2025).

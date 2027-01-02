@@ -22,6 +22,7 @@ const TITULOS_ROTAS: Record<string, string> = {
   "/ativos": "Inventário de Ativos · GRCWeb",
   "/incidentes": "Registro de Incidentes · GRCWeb",
   "/auditorias": "Auditorias Externas · GRCWeb",
+  "/trust-center": "Trust Center · GRCWeb",
   "/auditor": "Área do Auditor Externo · GRCWeb",
   "/admin": "Painel de Controle de TI · GRCWeb",
 };
