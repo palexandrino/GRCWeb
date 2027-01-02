@@ -8,8 +8,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { origemEsperada, origemPermitida } from "@/lib/origem";
 
-const ROTAS_PUBLICAS_API = [/^\/api\/auth\//, /^\/api\/cron\//];
-const PAGINAS_PUBLICAS = [/^\/login\/?$/];
+// Trust Center (v0.15.0): a página de confiança e a do link de acesso são públicas; /trust-center (gestão) não.
+const ROTAS_PUBLICAS_API = [/^\/api\/auth\//, /^\/api\/cron\//, /^\/api\/trust(\/|$)/];
+const PAGINAS_PUBLICAS = [/^\/login\/?$/, /^\/trust(\/acesso)?\/?$/];
 const PAGINAS_ADMIN = [/^\/admin(\/|$)/, /^\/importar(\/|$)/];
 // Única página liberada para quem ainda não ativou o MFA (obrigatório)
 const PAGINA_MFA = "/configuracoes/seguranca";

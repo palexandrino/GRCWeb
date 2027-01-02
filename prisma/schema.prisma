@@ -21,6 +21,7 @@ model Norma {
   requisitos Requisito[]
   versoesSoa VersaoSoa[] // Declarações de Aplicabilidade aprovadas (v0.11.0)
   auditorias AuditoriaNorma[] // Escopo de auditorias externas (v0.14.0)
+  trust      NormaTrust? // Resumo de conformidade publicado no Trust Center (v0.15.0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -303,6 +304,12 @@ model Usuario {
   pedidosCriados       PedidoEvidencia[]  @relation("PedidoCriadoPor")
   pedidosConcluidos    PedidoEvidencia[]  @relation("PedidoConcluidoPor")
   movimentosPedido     MovimentoPedido[]  @relation("MovimentoAutor")
+
+  configTrustAtualizada ConfigTrustCenter[] @relation("ConfigTrustAtualizadaPor")
+  documentosTrust       DocumentoTrust[]    @relation("DocumentoTrustCriadoPor")
+  termosNda             TermoNda[]          @relation("TermoNdaCriadoPor")
+  solicitacoesDecididas SolicitacaoTrust[]  @relation("SolicitacaoDecididaPor")
+  solicitacoesRevogadas SolicitacaoTrust[]  @relation("SolicitacaoRevogadaPor")
   @@unique([origem, idExterno])
 }
 
@@ -762,6 +769,7 @@ model Fornecedor {
   ativos           Ativo[]
   criadoEm         DateTime   @default(now())
   atualizadoEm     DateTime   @default(now())
+  subprocessador SubprocessadorTrust? // Publicado no Trust Center (v0.15.0)
 }
 
 model FornecedorRisco {
@@ -1127,4 +1135,141 @@ model EvidenciaMovimento {
   sha256       String
 
   @@index([movimentoId])
+}
+
+// ============================================================
+// TRUST CENTER (v0.15.0)
+// Página pública de confiança e acesso a documentos sob aceite de NDA. Regras críticas nos triggers
+// (SQLSTATE GR004): termo e aceite imutáveis, situação só avança, downloads contados no banco.
+// ============================================================
+model ConfigTrustCenter {
+  id                      String   @id @default("trust")
+  publicado               Boolean  @default(false)
+  titulo                  String   @default("Trust Center")
+  apresentacao            String   @default("")
+  contatoSeguranca        String?
+  mostrarSubprocessadores Boolean  @default(true)
+  validadeLinkDias        Int      @default(7)
+  maxDownloads            Int      @default(10)
+  atualizadoPorId         String?
+  atualizadoPor           Usuario? @relation("ConfigTrustAtualizadaPor", fields: [atualizadoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm            DateTime @default(now())
+}
+
+model NormaTrust {
+  normaId String @id
+  norma   Norma  @relation(fields: [normaId], references: [id], onDelete: Cascade)
+}
+
+model DocumentoTrust {
+  id            String                 @id @default(cuid())
+  titulo        String
+  descricao     String?
+  categoria     String // CERTIFICADO, RELATORIO, POLITICA, QUESTIONARIO ou OUTRO
+  acesso        String // PUBLICO ou SOB_NDA
+  publicado     Boolean                @default(false)
+  validoAte     DateTime?
+  ordem         Int                    @default(0)
+  urlArquivo    String
+  nomeArquivo   String
+  tamanhoBytes  Int
+  mimeType      String
+  sha256        String
+  criadoPorId   String?
+  criadoPor     Usuario?               @relation("DocumentoTrustCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  criadoEm      DateTime               @default(now())
+  atualizadoEm  DateTime               @default(now())
+  certificacoes CertificacaoTrust[]
+  solicitacoes  SolicitacaoDocumento[]
+  downloads     DownloadTrust[]
+}
+
+model CertificacaoTrust {
+  id           String          @id @default(cuid())
+  nome         String
+  emissor      String
+  escopo       String?
+  emitidaEm    DateTime
+  validaAte    DateTime
+  documentoId  String?
+  documento    DocumentoTrust? @relation(fields: [documentoId], references: [id], onDelete: SetNull)
+  publicado    Boolean         @default(true)
+  ordem        Int             @default(0)
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @default(now())
+}
+
+model SubprocessadorTrust {
+  fornecedorId String     @id
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id], onDelete: Cascade)
+  finalidade   String
+  localizacao  String
+  publicado    Boolean    @default(true)
+  atualizadoEm DateTime   @default(now())
+}
+
+model TermoNda {
+  id           String             @id @default(cuid())
+  numero       Int                @unique @default(0)
+  texto        String
+  hash         String             @default("")
+  criadoPorId  String?
+  criadoPor    Usuario?           @relation("TermoNdaCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  criadoEm     DateTime           @default(now())
+  solicitacoes SolicitacaoTrust[]
+}
+
+model SolicitacaoTrust {
+  id            String                 @id @default(cuid())
+  nome          String
+  email         String
+  empresa       String
+  motivo        String?
+  termoId       String
+  termo         TermoNda               @relation(fields: [termoId], references: [id], onDelete: Restrict)
+  termoHash     String                 @default("")
+  aceiteEm      DateTime               @default(now())
+  ip            String                 @default("")
+  agenteUsuario String?
+  status        String                 @default("PENDENTE") // PENDENTE, APROVADA, RECUSADA ou REVOGADA
+  decididoPorId String?
+  decididoPor   Usuario?               @relation("SolicitacaoDecididaPor", fields: [decididoPorId], references: [id], onDelete: SetNull)
+  decididoEm    DateTime?
+  motivoDecisao String?
+  tokenHash     String?                @unique
+  expiraEm      DateTime?
+  maxDownloads  Int?
+  downloads     Int                    @default(0)
+  revogadoEm    DateTime?
+  revogadoPorId String?
+  revogadoPor   Usuario?               @relation("SolicitacaoRevogadaPor", fields: [revogadoPorId], references: [id], onDelete: SetNull)
+  transacao     BigInt                 @default(0)
+  criadoEm      DateTime               @default(now())
+  documentos    SolicitacaoDocumento[]
+  registrosDownload DownloadTrust[]
+
+  @@index([status, criadoEm])
+  @@index([email])
+}
+
+model SolicitacaoDocumento {
+  solicitacaoId String
+  solicitacao   SolicitacaoTrust @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
+  documentoId   String
+  documento     DocumentoTrust   @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  @@id([solicitacaoId, documentoId])
+}
+
+model DownloadTrust {
+  id            String            @id @default(cuid())
+  documentoId   String
+  documento     DocumentoTrust    @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+  solicitacaoId String?
+  solicitacao   SolicitacaoTrust? @relation(fields: [solicitacaoId], references: [id], onDelete: SetNull)
+  ip            String            @default("")
+  criadoEm      DateTime          @default(now())
+
+  @@index([documentoId, criadoEm])
+  @@index([solicitacaoId])
 }

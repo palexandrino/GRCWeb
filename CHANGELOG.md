@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0 — Trust Center (janeiro de 2027)
+
+- **Página pública** (`/trust`, sem login):
+  - **Publicação:** só aparece depois que um ADMIN publica. Despublicada, a página e todas as rotas públicas respondem 404.
+  - **Conteúdo:** título, apresentação e contato de segurança; certificações dentro da validade (vencidas somem sozinhas); percentual de controles implementados por norma escolhida, calculado da SoA; subprocessadores escolhidos entre os fornecedores (nome, serviço e país, nada da avaliação); documentos públicos para download direto.
+  - **Limites:** 120 consultas por minuto por IP e cada download público registrado.
+- **Documentos sob NDA:**
+  - **Cadastro:** cada documento tem categoria (certificado, relatório, política, questionário, outro) e acesso público ou sob NDA. O arquivo segue as regras das evidências (extensão, assinatura, 20 MB, fora de `public/`, SHA-256) e não pode ser trocado depois do upload. O acesso não muda depois que o documento foi pedido ou baixado.
+  - **Pedido:** o interessado informa nome, e-mail, empresa e motivo, escolhe os documentos e aceita o termo de NDA vigente. O banco grava a versão e o hash do termo, a data e o IP. Campo isca contra robôs, 5 pedidos por hora por IP e 3 por dia por e-mail (acima disso, a resposta é a mesma e nada é gravado).
+  - **Termo:** só um ADMIN cria versões. O número e o hash vêm do banco, e a versão não muda nem se apaga.
+  - **Decisão:** ADMIN ou AUDITOR aprova (o link vale de 1 a 30 dias e tem limite de downloads), recusa com motivo ou revoga um link aprovado. O token tem 32 bytes aleatórios, só o hash fica no banco, vai por e-mail (ou aparece uma vez na tela sem SMTP) e chega à página no fragmento da URL, que não vai para o servidor nem para logs.
+  - **Download:** o contador sobe numa única instrução condicional (vigente, dentro do prazo e abaixo do limite), então downloads simultâneos nunca passam do limite. Cada download fica registrado com IP.
+  - **Retenção:** pedidos concluídos (recusados, revogados ou vencidos) podem ser apagados depois de um prazo mínimo de 30 dias. O registro de downloads fica.
+- **Regras no banco (SQLSTATE GR004):** termo imutável e numerado pelo banco; pedido só com o termo vigente e com documentos sob NDA publicados, na mesma transação; transições de situação controladas (só ADMIN ou AUDITOR decide); downloads só avançam de um em um dentro do prazo e do limite; arquivo do documento imutável; registro de downloads só de inclusão.
+- **Gestão** (em *Trust Center*): fila de pedidos com o total pendente no painel, configuração da página e do termo, documentos, certificações e subprocessadores.
+- **Testes:** 16 testes de integração das regras do banco e das rotas (inclusive 5 downloads simultâneos com limite 2) e 5 testes unitários.
+
 ## 0.14.0 — Área do auditor externo (janeiro de 2027)
 
 - **Auditoria externa** (em *Auditorias externas*, ADMIN e AUDITOR):

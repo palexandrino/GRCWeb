@@ -42,6 +42,7 @@ type DashboardData = {
   fornecedoresVencidos: number;
   auditoriasAbertas: number | null; // null: perfil sem acesso às auditorias externas
   pedidosAuditoriaAtrasados: number;
+  pedidosTrustPendentes: number;
 };
 
 type IncidenteResumo = { status: string; prazos?: { anpd: { situacao: string } | null; titulares: { situacao: string } | null } };
@@ -90,7 +91,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function carregarDashboard() {
       try {
-        const [resN, resR, resC, resE, resRi, resA, resP, resAt, resI, resF, resAu] = await Promise.all([
+        const [resN, resR, resC, resE, resRi, resA, resP, resAt, resI, resF, resAu, resT] = await Promise.all([
           fetch("/api/normas"),
           fetch("/api/requisitos"),
           fetch("/api/controles"),
@@ -102,9 +103,10 @@ export default function DashboardPage() {
           fetch("/api/incidentes"),
           fetch("/api/fornecedores"),
           fetch("/api/auditorias"),
+          fetch("/api/trust-center"),
         ]);
 
-        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP, jsonAt, jsonI, jsonF, jsonAu] = await Promise.all([
+        const [jsonN, jsonR, jsonC, jsonE, jsonRi, jsonA, jsonP, jsonAt, jsonI, jsonF, jsonAu, jsonT] = await Promise.all([
           resN.json(),
           resR.json(),
           resC.json(),
@@ -116,6 +118,7 @@ export default function DashboardPage() {
           resI.json(),
           resF.json(),
           resAu.json(),
+          resT.json(),
         ]);
         const incidentesAbertos: IncidenteResumo[] = (jsonI.data || []).filter((i: IncidenteResumo) => i.status !== "ENCERRADO");
         // Prazo da LGPD correndo ou estourado (só ADMIN e AUDITOR recebem os prazos).
@@ -173,6 +176,7 @@ export default function DashboardPage() {
           totalFornecedores: fornecedores ? fornecedores.length : null,
           fornecedoresVencidos: fornecedores ? fornecedores.filter((f) => f.reavaliacaoVencida).length : 0,
           auditoriasAbertas: jsonAu.success ? (jsonAu.data as { status: string }[]).filter((x) => x.status === "ABERTA").length : null,
+          pedidosTrustPendentes: jsonT.success ? (jsonT.data.solicitacoes as { status: string }[]).filter((x) => x.status === "PENDENTE").length : 0,
           pedidosAuditoriaAtrasados: jsonAu.success ? (jsonAu.data as { status: string; pedidosAtrasados: number }[]).reduce((t, x) => t + (x.status === "ABERTA" ? x.pedidosAtrasados : 0), 0) : 0,
         });
       } catch (error) {
@@ -237,6 +241,12 @@ export default function DashboardPage() {
           <span className="text-sm font-medium text-slate-300 group-hover:text-white">🚨 Incidentes</span>
           <span className="text-xs font-mono text-red-400 bg-red-950/50 px-1.5 py-0.5 rounded border border-red-900/40">{data?.incidentesAbertos}</span>
         </Link>
+        {data?.auditoriasAbertas !== null && data?.auditoriasAbertas !== undefined && (
+          <Link href="/trust-center" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
+            <span className="text-sm font-medium text-slate-300 group-hover:text-white">🛡️ Trust Center</span>
+            {data.pedidosTrustPendentes > 0 && <span className="text-xs font-mono px-1.5 py-0.5 rounded border text-amber-300 bg-amber-950/50 border-amber-900/40" title="Pedidos de acesso sob NDA pendentes">{data.pedidosTrustPendentes}</span>}
+          </Link>
+        )}
         {data?.auditoriasAbertas !== null && data?.auditoriasAbertas !== undefined && (
           <Link href="/auditorias" className="flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 p-4 rounded-xl transition-all group">
             <span className="text-sm font-medium text-slate-300 group-hover:text-white">🔍 Auditorias externas</span>
